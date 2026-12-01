@@ -293,37 +293,7 @@
 }
 
 /* ===== FASE B: DIARIO, COPA, SUPERCOPA, OBJETIVOS, CONFERENCIAS Y RIVALIDADES ===== */
-#news-hit{
-    left:4%;top:4.5%;width:14%;height:9%;
-    display:flex;align-items:center;justify-content:center;gap:4%;
-    background:#0d2c59;border:3px solid #ffcc00;border-radius:0;
-    box-shadow:inset 0 -4px 0 #071833,4px 4px 0 #000;
-    color:#ffcc00;font-family:var(--px);font-size:clamp(8px,1.1vw,15px);letter-spacing:1px;text-shadow:2px 2px 0 #000;
-    image-rendering:pixelated
-}
-#news-hit:hover{background:#163d7a;transform:translate(-1px,-1px);box-shadow:inset 0 -4px 0 #071833,5px 5px 0 #000}
-#news-hit:active{transform:translate(2px,2px);box-shadow:inset 0 -2px 0 #071833,2px 2px 0 #000}
-#news-hit:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#news-hit.has-news::after{content:'';position:absolute;top:-7px;right:-7px;width:12px;height:12px;background:#48e078;border:2px solid #000}
-@media (pointer:coarse){
-    #news-hit{left:5.5%;top:3.2%;width:28%;height:5.5%;font-size:clamp(8px,2.5vw,12px);border-width:2px;box-shadow:inset 0 -3px 0 #071833,3px 3px 0 #000}
-}
-@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
-    #news-hit{top:3%;height:7%}
-}
-
-.mode-extra-bar{
-    position:absolute;top:2.5%;left:50%;transform:translateX(-50%);z-index:4;
-    display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:92%
-}
-.mode-extra-btn{
-    padding:8px 11px;border:3px solid #72baff;background:#0a1d38eb;color:#fff;
-    font-family:var(--px);font-size:clamp(7px,1.4vw,10px);letter-spacing:0.5px;
-    cursor:pointer;box-shadow:3px 3px 0 #000
-}
-.mode-extra-btn.gold{border-color:#ffcc00;color:#ffcc00}
-.mode-extra-btn.gold.ready{background:#473404;border-color:#fff;color:#ffe580;box-shadow:0 0 12px #ffcc0088,3px 3px 0 #000}
-.mode-extra-btn:hover{border-color:#ffcc00;transform:translate(-1px,-1px)}
+/* #news-hit y #mode-menu ahora se estilizan como componentes reales en menu.css */
 
 #copa-screen,#news-screen,#club-screen,#extra-modes-screen{
     position:fixed;inset:0;z-index:16;display:flex;align-items:center;justify-content:center;
@@ -537,21 +507,7 @@
 }
 
 /* ===== FASE E: CENTRAL CHAQUITO (Etapa 27), EQUIPO FAVORITO (Etapa 29) Y PALMARÉS (Etapas 30-31) ===== */
-#hub-hit{
-    left:43%;top:4.5%;width:14%;height:9%;
-    display:flex;align-items:center;justify-content:center;gap:4%;
-    background:#173d2a;border:3px solid #48e078;border-radius:0;
-    box-shadow:inset 0 -4px 0 #0a2115,4px 4px 0 #000;
-    color:#fff;font-family:var(--px);font-size:clamp(8px,1.05vw,14px);letter-spacing:1px;text-shadow:2px 2px 0 #000;
-    image-rendering:pixelated
-}
-#hub-hit:hover{background:#1f5238;transform:translate(-1px,-1px);box-shadow:inset 0 -4px 0 #0a2115,5px 5px 0 #000}
-#hub-hit:active{transform:translate(2px,2px);box-shadow:inset 0 -2px 0 #0a2115,2px 2px 0 #000}
-@media (pointer:coarse){
-    #news-hit{left:4%;top:3.2%;width:28%;height:5.5%;font-size:clamp(7.5px,2.3vw,11px)}
-    #hub-hit{left:35%;top:3.2%;width:30%;height:5.5%;font-size:clamp(7.5px,2.3vw,11px);border-width:2px;box-shadow:inset 0 -3px 0 #0a2115,3px 3px 0 #000}
-    #social-hit{right:4%;width:28%}
-}
+/* #hub-hit ahora vive en .menu-topbar (menu.css) */
 
 .dialog-card.hub-wide{width:min(96%,680px);max-height:94%;text-align:center}
 .hub-head{margin-bottom:10px}

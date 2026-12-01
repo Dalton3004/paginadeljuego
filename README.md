@@ -37,7 +37,7 @@ npm start            # http://127.0.0.1:3001
 | `liga.js`, `copa.js`, `supercopa.js`, `perfil.js`, `social.js`, `ranking.js`, `settings.js` | Competiciones oficiales, perfil social y ajustes |
 | `game/`, `game.js`, `fx/`, `assets/`, `css/`, `index.html`, `client/main.js` | Cliente Canvas 2D, UI, clima, hinchada dinámica y efectos |
 | `obs/`, `net/` | Sincronización de red (`netsync.js`), métricas Prometheus y telemetría |
-| `manifest.json`, `sw.js` | PWA e invalidación de caché (`chaquito-v49`) |
+| `manifest.json`, `sw.js` | PWA e invalidación de caché (`chaquito-v50`) |
 | `scripts/` | `build-client.mjs`, `loadtest.mjs` y `lint-project.mjs` |
 | `tests/` | Batería automatizada (`node:test`) |
 

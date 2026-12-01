@@ -1,6 +1,7 @@
 import { Game } from '../game.js';
 import { kitDeJugador } from '../assets/skins.js';
 import { aislarClienteParaOnline } from '../career/integracion_online.js';
+import { pedirAvisoVersion } from '../client/actualizacion.js';
 // Game — partido en línea (socket, estado del servidor, entrada).
 // Mixin de Game: se carga después de la clase base y agrega estos métodos a su prototipo.
 Object.assign(Game.prototype, {
@@ -429,6 +430,7 @@ Object.assign(Game.prototype, {
         this.socket.on('resumen_partido', (data) => {
             if (!this.enLinea || !data || !data.stats) return;
             this._ultimoResumenOnline = data.stats;
+            if (typeof this._completarStatsOnlineTardias === 'function') this._completarStatsOnlineTardias();
             if (typeof this._refrescarPostPartidoOnline === 'function') this._refrescarPostPartidoOnline();
         });
         this._iniciarPingRed();
@@ -628,11 +630,8 @@ Object.assign(Game.prototype, {
     },
 
     _mostrarAvisoVersion(ver) {
-        const box = document.getElementById('aviso-version');
-        if (!box) return;
-        const txt = document.getElementById('aviso-version-txt');
-        if (txt) txt.textContent = 'Hay una versión nueva del juego (' + ver + '). Recargá para actualizar.';
-        box.hidden = false;
+        // Mismo aviso que el service worker: se pospone si hay un partido en juego.
+        pedirAvisoVersion('Hay una versión nueva del juego (' + ver + '). Recargá para actualizar.', ver);
     },
 
     _iniciarChequeoVersion() {
@@ -706,6 +705,11 @@ Object.assign(Game.prototype, {
         this._revanchaEstado = null;
         this._menuOnline = false;
         this._rankingAnotado = false;
+        // Cada partido online (incluida la revancha) se procesa en carrera/historial desde cero.
+        this._carreraProcesada = false;
+        this._esperaResumenDesde = 0;
+        this._entradaHistorialId = null;
+        this._entradaHistorialSinStats = false;
         this._rivalReconectando = false;
         this.rolEnLinea = data && data.rol;
         this.nombresOnline = (data && data.nombres) || null;
@@ -741,6 +745,7 @@ Object.assign(Game.prototype, {
         });
         this._faseMusicaActual = '';
         this._updateMatchMusic();
+        if (typeof this._prepararFocoPartido === 'function') this._prepararFocoPartido();
     },
 
     _salirDeLinea(buscarOtra) {
@@ -795,7 +800,8 @@ Object.assign(Game.prototype, {
             Barrer: 'barrer',    // botón táctil BARRER: solo barre
             KeyE: 'e',
             KeyR: 'r',
-            KeyQ: 'q'
+            KeyQ: 'q',
+            KeyF: 'barrer'       // teclado PC: F barre (igual que el botón táctil)
         };
         const campo = map[code];
         if (!campo) return false;

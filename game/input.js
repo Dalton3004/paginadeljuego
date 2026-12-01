@@ -1,27 +1,24 @@
 import { Game } from '../game.js';
+import {
+    normalizarCodigoTecla, escribiendoEnCampo, dialogoAbiertoVisible, elementoVisible,
+    TECLAS_PARTIDO, TECLAS_MOVIMIENTO,
+} from './teclado.js';
 // Game — teclado, mouse y menús de pausa / fin de partido.
 // Mixin de Game: se carga después de la clase base y agrega estos métodos a su prototipo.
 Object.assign(Game.prototype, {
 
     _bindInput() {
-        /** true si el foco está en un campo de texto (login, registro, etc.) */
-        const escribiendoEnFormulario = (e) => {
-            const t = e && e.target;
-            if (!t || !t.tagName) return false;
-            const tag = t.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-            if (t.isContentEditable) return true;
-            return false;
-        };
-        /** menú principal, config, ranking u otros overlays HTML abiertos */
+        /** true si el foco está en un campo de texto VISIBLE (login, registro, código de sala…). */
+        const escribiendoEnFormulario = (e) => escribiendoEnCampo(e && e.target);
+        /** menú principal, config, ranking u otros overlays HTML abiertos Y visibles */
         const uiHTMLActiva = () => {
             if (this.menuVisible) return true;
-            const dialog = document.getElementById('menu-dialog');
-            if (dialog && dialog.classList.contains('open')) return true;
+            // Un #menu-dialog.open invisible (p. ej. abierto con #main-menu oculto) NO bloquea el partido.
+            if (dialogoAbiertoVisible(document.getElementById('menu-dialog'))) return true;
             const team = document.getElementById('team-select');
-            if (team && !team.hidden) return true;
+            if (team && !team.hidden && elementoVisible(team)) return true;
             const modes = document.getElementById('mode-menu');
-            if (modes && !modes.hidden) return true;
+            if (modes && !modes.hidden && elementoVisible(modes)) return true;
             if (this.liga && this.liga.visible()) return true;
             if (this.copa && this.copa.visible()) return true;
             if (typeof this._noticiasVisible === 'function' && this._noticiasVisible()) return true;
@@ -30,13 +27,17 @@ Object.assign(Game.prototype, {
             if (typeof this._postPartidoVisible === 'function' && this._postPartidoVisible()) return true;
             return false;
         };
+        this._uiHTMLActiva = uiHTMLActiva;
 
         const resumeMusic = () => this._playSoundtrack();
         window.addEventListener('pointerdown', resumeMusic, { once: false });
         window.addEventListener('keydown', resumeMusic, { once: false });
-        window.addEventListener('keydown', (e) => {
-            // No interceptar teclas mientras se escribe en login / registro / inputs.
-            if (escribiendoEnFormulario(e)) return;
+        window.addEventListener('keydown', (ev) => {
+            // No interceptar teclas mientras se escribe en login / registro / inputs visibles.
+            if (escribiendoEnFormulario(ev)) return;
+            // Código normalizado (e.code con respaldo e.key) para todo el resto del handler.
+            const e = { code: normalizarCodigoTecla(ev), repeat: ev.repeat, preventDefault: () => ev.preventDefault() };
+            if (!e.code) return;
 
             // Controles durante el reproductor de repeticiones (en vivo o post-partido)
             if (typeof this._enReplayActivo === 'function' && this._enReplayActivo()) {
@@ -152,6 +153,8 @@ Object.assign(Game.prototype, {
                 return; // bloquea el resto de controles
             }
 
+            // Partido activo: las teclas de juego nunca deben desplazar la página ni abrir búsquedas.
+            if (TECLAS_PARTIDO.has(e.code)) e.preventDefault();
             if (!this._heldMove) this._heldMove = { up: false, down: false, left: false, right: false, shift: false };
             const held = this._heldMove;
             switch (e.code) {
@@ -168,6 +171,11 @@ Object.assign(Game.prototype, {
                         break;
                     }
                     if (g.isPlaying() && !e.repeat) this.player.actionSpace(this.ball);
+                    break;
+
+                case 'KeyF':
+                    // Barrida dedicada (Espacio sigue siendo tiro/barrida contextual).
+                    if (g.isPlaying() && !e.repeat) this.player.actionSlide(this.ball);
                     break;
 
                 case 'KeyQ':
@@ -195,10 +203,9 @@ Object.assign(Game.prototype, {
         window.addEventListener('keyup', (e) => {
             // Soltar SIEMPRE, aunque el keyup caiga sobre un input: si no, W/stick
             // queda en true y el jugador sigue corriendo sin poder frenar.
-            const code = e.code;
-            const esMov = code === 'KeyW' || code === 'ArrowUp' || code === 'KeyS' || code === 'ArrowDown'
-                || code === 'KeyA' || code === 'ArrowLeft' || code === 'KeyD' || code === 'ArrowRight'
-                || code === 'ShiftLeft' || code === 'ShiftRight';
+            const code = normalizarCodigoTecla(e);
+            if (!code) return;
+            const esMov = TECLAS_MOVIMIENTO.has(code);
             if (escribiendoEnFormulario(e) && !esMov) return;
             const enMenuFinal = this.enLinea && this.gestor && this.gestor.estado === EstadoPartido.FINALIZADO;
             if (this.enLinea && !enMenuFinal && this._teclaEnLinea(code, false)) {
@@ -304,6 +311,28 @@ Object.assign(Game.prototype, {
         });
     },
 
+    /**
+     * Deja el teclado listo para jugar sin "hacer clic en el canvas": cierra el diálogo
+     * global y menús superpuestos, quita el foco de inputs/botones y enfoca el canvas.
+     */
+    _prepararFocoPartido() {
+        if (typeof document === 'undefined') return;
+        const dialog = document.getElementById('menu-dialog');
+        if (dialog && dialog.classList.contains('open')) dialog.classList.remove('open');
+        const modes = document.getElementById('mode-menu');
+        if (modes) modes.hidden = true;
+        const team = document.getElementById('team-select');
+        if (team) team.hidden = true;
+        const activo = document.activeElement;
+        if (activo && activo !== document.body && activo !== this.canvas && typeof activo.blur === 'function') {
+            activo.blur();
+        }
+        this._clearPlayerKeys();
+        if (this.canvas && typeof this.canvas.focus === 'function') {
+            try { this.canvas.focus({ preventScroll: true }); } catch (err) { this.canvas.focus(); }
+        }
+    },
+
     _clearPlayerKeys() {
         this._heldMove = { up: false, down: false, left: false, right: false, shift: false };
         if (this.player && this.player.keys) {
@@ -346,12 +375,13 @@ Object.assign(Game.prototype, {
             if (this.enLinea) this._menuOnline = false;
             else this.gestor.pausado = false;
             this._pauseHelpOpen = false;
-            this._clearPlayerKeys();
+            this._prepararFocoPartido();
         } else if (opt.action === 'ayuda') {
             this._pauseHelpOpen = true;
         } else if (opt.action === 'reiniciar') {
             this._pauseHelpOpen = false;
             this._initMatch();
+            this._prepararFocoPartido();
         } else if (opt.action === 'salir') {
             this._pauseHelpOpen = false;
             if (this.enLinea) {

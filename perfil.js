@@ -244,6 +244,21 @@ export const HistorialLocalStore = (() => {
         return entrada;
     }
 
+    /**
+     * Completa las estadísticas de una entrada ya registrada (p. ej. online, cuando
+     * `resumen_partido` llega después de `FINALIZADO`). Devuelve true si actualizó.
+     */
+    function actualizarStats(id, stats) {
+        if (!id || !stats) return false;
+        const actual = leer();
+        const i = actual.findIndex((e) => e && e.id === id);
+        if (i < 0) return false;
+        const limpias = sanitizarStatsPartido(stats);
+        if (!limpias) return false;
+        actual[i] = { ...actual[i], stats: limpias };
+        return escribir(actual);
+    }
+
     function perfil() {
         return calcularPerfil(leer());
     }
@@ -255,7 +270,7 @@ export const HistorialLocalStore = (() => {
         } catch (_e) {}
     }
 
-    return { lista: leer, registrar, perfil, limpiar };
+    return { lista: leer, registrar, actualizarStats, perfil, limpiar };
 })();
 
 if (typeof globalThis !== "undefined") {

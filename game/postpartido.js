@@ -409,11 +409,11 @@ Object.assign(Game.prototype, {
 
                 ${bannerOnline}
 
-                <div class="pm-tabs" role="tablist">
-                    <button type="button" role="tab" data-pm-tab="resumen" class="${this._postMatchTab === 'resumen' ? 'on' : ''}">RESUMEN</button>
-                    <button type="button" role="tab" data-pm-tab="estadisticas" class="${this._postMatchTab === 'estadisticas' ? 'on' : ''}">ESTADÍSTICAS</button>
-                    <button type="button" role="tab" data-pm-tab="jugadores" class="${this._postMatchTab === 'jugadores' ? 'on' : ''}">RATINGS</button>
-                    <button type="button" role="tab" data-pm-tab="eventos" class="${this._postMatchTab === 'eventos' ? 'on' : ''}">EVENTOS</button>
+                <div class="pm-tabs" role="tablist" aria-label="Secciones del resumen post-partido">
+                    <button type="button" role="tab" aria-selected="${this._postMatchTab === 'resumen'}" data-pm-tab="resumen" class="${this._postMatchTab === 'resumen' ? 'on' : ''}">RESUMEN</button>
+                    <button type="button" role="tab" aria-selected="${this._postMatchTab === 'estadisticas'}" data-pm-tab="estadisticas" class="${this._postMatchTab === 'estadisticas' ? 'on' : ''}">ESTADÍSTICAS</button>
+                    <button type="button" role="tab" aria-selected="${this._postMatchTab === 'jugadores'}" data-pm-tab="jugadores" class="${this._postMatchTab === 'jugadores' ? 'on' : ''}">RATINGS</button>
+                    <button type="button" role="tab" aria-selected="${this._postMatchTab === 'eventos'}" data-pm-tab="eventos" class="${this._postMatchTab === 'eventos' ? 'on' : ''}">EVENTOS</button>
                 </div>
 
                 <div class="pm-body">${bodyTab}</div>
@@ -432,12 +432,14 @@ Object.assign(Game.prototype, {
     },
 
     _htmlTabResumen(c) {
-        let html = '';
+        let bannerTop = '';
+        let colIzq = '';
+        let colDer = '';
 
         // 0) Carteles especiales de Desafíos, Arcade, Historia, Copa o Supercopa
         if (c.modo === 'desafio' && c.desafio && c.desafio.evaluacion) {
             const ev = c.desafio.evaluacion;
-            html += `
+            bannerTop += `
                 <div class="pm-trophy-banner ${ev.exito ? 'gold' : 'ko'}">
                     <div class="pm-trophy-ico">${ev.exito ? '🏅' : '🎯'}</div>
                     <div>
@@ -447,7 +449,7 @@ Object.assign(Game.prototype, {
                 </div>
             `;
         } else if (c.modo === 'arcade' && c.arcade) {
-            html += `
+            bannerTop += `
                 <div class="pm-trophy-banner ok">
                     <div class="pm-trophy-ico">🕹</div>
                     <div>
@@ -458,7 +460,7 @@ Object.assign(Game.prototype, {
             `;
         } else if (c.modo === 'historia' && c.historia && c.historia.evaluacion) {
             const eh = c.historia.evaluacion;
-            html += `
+            bannerTop += `
                 <div class="pm-trophy-banner ${eh.superado ? 'gold' : 'ko'}">
                     <div class="pm-trophy-ico">${eh.superado ? (eh.estrellaExtra ? '★★' : '★') : '📖'}</div>
                     <div>
@@ -469,7 +471,7 @@ Object.assign(Game.prototype, {
             `;
         } else if (c.modo === 'supercopa' && c.resultadoSupercopa) {
             const gano = c.resultadoSupercopa.campeon;
-            html += `
+            bannerTop += `
                 <div class="pm-trophy-banner ${gano ? 'gold' : ''}">
                     <div class="pm-trophy-ico">${gano ? '🏆' : '🥈'}</div>
                     <div>
@@ -485,7 +487,7 @@ Object.assign(Game.prototype, {
                 : rc.ganoLlave
                 ? `✓ ¡CLASIFICADO A ${escHtml(rc.rondaSiguiente || 'LA SIGUIENTE RONDA')}!`
                 : `✕ ELIMINADO EN ${escHtml(rc.rondaJugada)}`;
-            html += `
+            bannerTop += `
                 <div class="pm-trophy-banner ${rc.campeon ? 'gold' : rc.ganoLlave ? 'ok' : 'ko'}">
                     <div>
                         <b>${tit}</b>
@@ -500,7 +502,7 @@ Object.assign(Game.prototype, {
             const eqFig = esMio ? c.eqMio : c.eqOtro;
             const nomEq = esMio ? c.cortoMio : c.cortoOtro;
             const rol = c.figura.isGK ? 'ARQUERO' : 'CAMPO';
-            html += `
+            colIzq += `
                 <div class="pm-mvp-card">
                     <div class="pm-mvp-head">★ FIGURA DEL PARTIDO</div>
                     <div class="pm-mvp-main">
@@ -516,84 +518,91 @@ Object.assign(Game.prototype, {
             `;
         }
 
-        // 2) Racha expandida (Etapa 12) + Rivalidad (Etapa 13) + Reputación (Etapa 7)
         const paq = c.carrera;
-        if (paq && paq.rachas) {
-            const clsRacha = c.resultado === 'VICTORIA' ? 'pos' : (c.resultado === 'DERROTA' ? 'neg' : 'neu');
-            const subRachas = [];
-            if (paq.rachas.estado.partidosInvicto >= 2) subRachas.push(`Invicto: ${paq.rachas.estado.partidosInvicto}`);
-            if (paq.rachas.estado.partidosMarcando >= 2) subRachas.push(`Marcando: ${paq.rachas.estado.partidosMarcando}`);
-            if (paq.rachas.estado.vallasInvictasSeguidas >= 2) subRachas.push(`Valla en 0: ${paq.rachas.estado.vallasInvictasSeguidas}`);
-            const extraTxt = subRachas.length ? ` · ${subRachas.join(' · ')}` : '';
-            html += `<div class="pm-streak ${clsRacha}">🔥 ${escHtml(paq.rachas.mensajePrincipal + extraTxt)}</div>`;
-        } else {
-            const clsRacha = c.rachaActual > 0 ? 'pos' : (c.rachaActual < 0 ? 'neg' : 'neu');
-            html += `<div class="pm-streak ${clsRacha}">${escHtml(this._textoRacha(c.rachaActual))}</div>`;
-        }
 
-        if (paq) {
-            const repSt = CarreraStore.leer().reputacion;
-            const dGen = paq.reputacion ? paq.reputacion.deltas.general : 0;
-            const dSign = dGen > 0 ? `+${dGen}` : String(dGen);
-            const riv = c.modo !== 'online' && c.eqMio && c.eqOtro
-                ? CarreraStore.rivalidadEntre(c.eqMio.id, c.eqOtro.id)
-                : null;
-            const dRiv = paq.rivalidad ? paq.rivalidad.cambio : 0;
-
-            html += `<div class="pm-career-strip">`;
-            html += `<div class="pm-career-pill"><span>REPUTACIÓN</span><b>${repSt.general}/100 <em>(${dSign})</em></b><small>${escHtml(repSt.rango)}</small></div>`;
-            if (riv && riv.nivel > 0) {
-                html += `<div class="pm-career-pill ${riv.esClasico ? 'clasico' : ''}"><span>${riv.esClasico ? '🔥 CLÁSICO' : 'RIVALIDAD'}</span><b>${riv.nivel}/100${dRiv > 0 ? ` <em>(+${dRiv})</em>` : ''}</b><small>${escHtml(riv.etiqueta)}</small></div>`;
-            }
-            html += `</div>`;
-
-            if (paq.reputacion && paq.reputacion.nuevosTitulos && paq.reputacion.nuevosTitulos.length > 0) {
-                const noms = paq.reputacion.nuevosTitulos.map((t) => t.nombre).join(', ');
-                html += `<div class="pm-unlock-pill">★ NUEVO TÍTULO DESBLOQUEADO: <b>${escHtml(noms)}</b></div>`;
-            }
-        }
-
-        // 3) Conferencia Post-Partido interactiva (Etapa 6)
+        // 2) Escena visual de Conferencia Post-Partido (Etapa 16)
         if (paq && paq.conferencia) {
             const conf = paq.conferencia;
+            const tonos = ['MESURADO', 'ORGULLOSO', 'PICANTE'];
             if (!conf.respondida) {
                 const btns = (conf.opciones || [])
-                    .map(
-                        (op) =>
-                            `<button type="button" class="pm-conf-opt" data-conf-opt="${escHtml(op.id)}">💬 "${escHtml(op.texto)}"</button>`
-                    )
+                    .map((op, idx) => {
+                        const etiquetaTono = escHtml((op.tono || tonos[idx] || 'DECLARACIÓN').toUpperCase());
+                        return `
+                            <button type="button" class="pm-conf-opt" data-conf-opt="${escHtml(op.id)}">
+                                <span class="pm-conf-opt-tone">🎙 ${etiquetaTono}</span>
+                                <span class="pm-conf-opt-quote">"${escHtml(op.texto)}"</span>
+                            </button>
+                        `;
+                    })
                     .join('');
-                html += `
-                    <div class="pm-conf-box">
-                        <div class="pm-conf-head">🎤 CONFERENCIA DE PRENSA · ${escHtml(conf.periodista)} (${escHtml(conf.medio)})</div>
-                        <p class="pm-conf-q">${escHtml(conf.pregunta)}</p>
+                colIzq += `
+                    <div class="pm-conf-box pm-conf-scene">
+                        <div class="pm-conf-stage">
+                            <div class="pm-conf-persona">
+                                ${this._badgeImgHtml(c.eqMio, 'pm-badge xs')}
+                                <div>
+                                    <b>DT · ${escHtml(c.cortoMio)}</b>
+                                    <small>Sala de Prensa Oficial</small>
+                                </div>
+                            </div>
+                            <div class="pm-conf-press">
+                                <span class="ui-badge gold">🎤 ${escHtml(conf.medio)}</span>
+                                <small>${escHtml(conf.periodista)}</small>
+                            </div>
+                        </div>
+                        <div class="pm-conf-bubble">
+                            <p class="pm-conf-q">“${escHtml(conf.pregunta)}”</p>
+                        </div>
                         <div class="pm-conf-opts">${btns}</div>
+                        <div class="pm-conf-conseq">Tu respuesta impacta en la reputación del club, la hinchada y el titular del Diario Chaquito.</div>
                     </div>
                 `;
             } else if (conf.respuestaElegida) {
-                html += `
-                    <div class="pm-conf-box answered">
-                        <div class="pm-conf-head">🎤 DECLARACIÓN REGISTRADA EN EL DIARIO</div>
-                        <p class="pm-conf-a">"${escHtml(conf.respuestaElegida.texto)}"</p>
+                colIzq += `
+                    <div class="pm-conf-box pm-conf-scene answered">
+                        <div class="pm-conf-stage">
+                            <div class="pm-conf-persona">
+                                ${this._badgeImgHtml(c.eqMio, 'pm-badge xs')}
+                                <div>
+                                    <b>DT · ${escHtml(c.cortoMio)}</b>
+                                    <small>Declaración registrada en el Diario</small>
+                                </div>
+                            </div>
+                            <span class="ui-badge green">✓ PUBLICADA</span>
+                        </div>
+                        <p class="pm-conf-a">“${escHtml(conf.respuestaElegida.texto)}”</p>
                     </div>
                 `;
             }
         }
 
-        // 4) Noticia Chaquito del partido (Etapa 5)
+        // 3) Noticia Chaquito del partido
         if (paq && paq.noticia) {
             const n = paq.noticia;
-            html += `
+            colIzq += `
                 <div class="pm-news-card">
                     <div class="pm-news-head">
-                        <span class="nw-tag">${escHtml(n.etiqueta || 'CRÓNICA')}</span>
-                        <span>DIARIO CHAQUITO</span>
+                        <span class="ui-badge gold">${escHtml(n.etiqueta || 'CRÓNICA')}</span>
+                        <span>📰 DIARIO CHAQUITO</span>
                     </div>
                     <div class="pm-news-title">${escHtml(n.titular)}</div>
                     <p class="pm-news-lead">${escHtml(n.bajada)}</p>
                 </div>
             `;
         }
+
+        // 4) Columna derecha: Comparativa visual rápida (7 métricas clave de Etapa 14)
+        colDer += '<div class="pm-mini-stats">';
+        colDer += `<div class="pm-mini-stats-head"><span>${escHtml(c.cortoMio)}</span><b>COMPARATIVA DEL PARTIDO</b><span>${escHtml(c.cortoOtro)}</span></div>`;
+        colDer += this._htmlStatRow('POSESIÓN', `${c.stMio.posesionPct}%`, `${c.stOtro.posesionPct}%`, c.stMio.posesionPct, c.stOtro.posesionPct);
+        colDer += this._htmlStatRow('TIROS', String(c.stMio.tiros), String(c.stOtro.tiros), c.stMio.tiros, c.stOtro.tiros);
+        colDer += this._htmlStatRow('TIROS AL ARCO', String(c.stMio.tirosAlArco), String(c.stOtro.tirosAlArco), c.stMio.tirosAlArco, c.stOtro.tirosAlArco);
+        colDer += this._htmlStatRow('PASES', `${c.stMio.pasesCompletados}/${c.stMio.pases}`, `${c.stOtro.pasesCompletados}/${c.stOtro.pases}`, c.stMio.pasesCompletados, c.stOtro.pasesCompletados);
+        colDer += this._htmlStatRow('RECUPERACIONES', String(c.stMio.recuperaciones), String(c.stOtro.recuperaciones), c.stMio.recuperaciones, c.stOtro.recuperaciones);
+        colDer += this._htmlStatRow('BARRIDAS', String(c.stMio.barridas), String(c.stOtro.barridas), c.stMio.barridas, c.stOtro.barridas);
+        colDer += this._htmlStatRow('ATAJADAS', String(c.stMio.atajadas), String(c.stOtro.atajadas), c.stMio.atajadas, c.stOtro.atajadas);
+        colDer += '</div>';
 
         // 5) Impacto en la tabla si es modo Liga
         if (c.modo === 'liga' && c.impactoLiga) {
@@ -629,7 +638,7 @@ Object.assign(Game.prototype, {
                 }
             }
 
-            html += `
+            colDer += `
                 <div class="pm-liga-box">
                     <div class="pm-sec-title">IMPACTO EN LA TABLA</div>
                     <div class="pm-liga-grid">
@@ -654,33 +663,72 @@ Object.assign(Game.prototype, {
             `;
         }
 
-        // 6) Mini comparativa de 4 métricas clave
-        html += '<div class="pm-mini-stats">';
-        html += this._htmlStatRow('POSESIÓN', `${c.stMio.posesionPct}%`, `${c.stOtro.posesionPct}%`, c.stMio.posesionPct, c.stOtro.posesionPct);
-        html += this._htmlStatRow('TIROS (AL ARCO)', `${c.stMio.tiros} (${c.stMio.tirosAlArco})`, `${c.stOtro.tiros} (${c.stOtro.tirosAlArco})`, c.stMio.tiros, c.stOtro.tiros);
-        html += this._htmlStatRow('PASES COMPLETADOS', `${c.stMio.pasesCompletados}/${c.stMio.pases}`, `${c.stOtro.pasesCompletados}/${c.stOtro.pases}`, c.stMio.pasesCompletados, c.stOtro.pasesCompletados);
-        html += this._htmlStatRow('RECUPERACIONES', String(c.stMio.recuperaciones), String(c.stOtro.recuperaciones), c.stMio.recuperaciones, c.stOtro.recuperaciones);
-        html += '</div>';
+        // 6) Racha expandida + Reputación + Rivalidad
+        if (paq && paq.rachas) {
+            const clsRacha = c.resultado === 'VICTORIA' ? 'pos' : (c.resultado === 'DERROTA' ? 'neg' : 'neu');
+            const subRachas = [];
+            if (paq.rachas.estado.partidosInvicto >= 2) subRachas.push(`Invicto: ${paq.rachas.estado.partidosInvicto}`);
+            if (paq.rachas.estado.partidosMarcando >= 2) subRachas.push(`Marcando: ${paq.rachas.estado.partidosMarcando}`);
+            if (paq.rachas.estado.vallasInvictasSeguidas >= 2) subRachas.push(`Valla en 0: ${paq.rachas.estado.vallasInvictasSeguidas}`);
+            const extraTxt = subRachas.length ? ` · ${subRachas.join(' · ')}` : '';
+            colDer += `<div class="pm-streak ${clsRacha}">🔥 ${escHtml(paq.rachas.mensajePrincipal + extraTxt)}</div>`;
+        } else {
+            const clsRacha = c.rachaActual > 0 ? 'pos' : (c.rachaActual < 0 ? 'neg' : 'neu');
+            colDer += `<div class="pm-streak ${clsRacha}">${escHtml(this._textoRacha(c.rachaActual))}</div>`;
+        }
 
-        return html;
+        if (paq) {
+            const repSt = CarreraStore.leer().reputacion;
+            const dGen = paq.reputacion ? paq.reputacion.deltas.general : 0;
+            const dSign = dGen > 0 ? `+${dGen}` : String(dGen);
+            const riv = c.modo !== 'online' && c.eqMio && c.eqOtro
+                ? CarreraStore.rivalidadEntre(c.eqMio.id, c.eqOtro.id)
+                : null;
+            const dRiv = paq.rivalidad ? paq.rivalidad.cambio : 0;
+
+            colDer += `<div class="pm-career-strip">`;
+            colDer += `<div class="pm-career-pill"><span>REPUTACIÓN</span><b>${repSt.general}/100 <em>(${dSign})</em></b><small>${escHtml(repSt.rango)}</small></div>`;
+            if (riv && riv.nivel > 0) {
+                colDer += `<div class="pm-career-pill ${riv.esClasico ? 'clasico' : ''}"><span>${riv.esClasico ? '🔥 CLÁSICO' : 'RIVALIDAD'}</span><b>${riv.nivel}/100${dRiv > 0 ? ` <em>(+${dRiv})</em>` : ''}</b><small>${escHtml(riv.etiqueta)}</small></div>`;
+            }
+            colDer += `</div>`;
+
+            if (paq.reputacion && paq.reputacion.nuevosTitulos && paq.reputacion.nuevosTitulos.length > 0) {
+                const noms = paq.reputacion.nuevosTitulos.map((t) => t.nombre).join(', ');
+                colDer += `<div class="pm-unlock-pill">★ NUEVO TÍTULO DESBLOQUEADO: <b>${escHtml(noms)}</b></div>`;
+            }
+        }
+
+        if (!colIzq) {
+            return `${bannerTop}<div class="pm-resumen-single">${colDer}</div>`;
+        }
+        return `
+            ${bannerTop}
+            <div class="pm-resumen-grid">
+                <div class="pm-resumen-col">${colIzq}</div>
+                <div class="pm-resumen-col">${colDer}</div>
+            </div>
+        `;
     },
 
-    _htmlStatRow(label, txtIzq, txtDer, valIzq, valDer) {
+    _htmlStatRow(label, txtIzq, txtDer, valIzq, valDer, { invertirMejor = false } = {}) {
         const a = Math.max(0, Number(valIzq) || 0);
         const b = Math.max(0, Number(valDer) || 0);
         const tot = a + b;
         const pctIzq = tot > 0 ? Math.round((a / tot) * 100) : 50;
         const pctDer = 100 - pctIzq;
+        const leadIzq = a !== b && (invertirMejor ? a < b : a > b);
+        const leadDer = a !== b && (invertirMejor ? b < a : b > a);
         return `
             <div class="pm-stat-row">
                 <div class="pm-stat-vals">
-                    <b class="l">${escHtml(txtIzq)}</b>
+                    <b class="l${leadIzq ? ' lead' : ''}">${escHtml(txtIzq)}</b>
                     <span>${escHtml(label)}</span>
-                    <b class="r">${escHtml(txtDer)}</b>
+                    <b class="r${leadDer ? ' lead' : ''}">${escHtml(txtDer)}</b>
                 </div>
                 <div class="pm-stat-bar">
-                    <i class="l" style="width:${pctIzq}%"></i>
-                    <i class="r" style="width:${pctDer}%"></i>
+                    <i class="l${leadIzq ? ' lead' : ''}" style="width:${pctIzq}%"></i>
+                    <i class="r${leadDer ? ' lead' : ''}" style="width:${pctDer}%"></i>
                 </div>
             </div>
         `;
@@ -690,6 +738,7 @@ Object.assign(Game.prototype, {
         const m = c.stMio;
         const r = c.stOtro;
         let h = '<div class="pm-stats-full">';
+        h += `<div class="pm-mini-stats-head"><span>${escHtml(c.cortoMio)}</span><b>ESTADÍSTICAS COMPLETAS</b><span>${escHtml(c.cortoOtro)}</span></div>`;
         h += this._htmlStatRow('POSESIÓN (%)', `${m.posesionPct}%`, `${r.posesionPct}%`, m.posesionPct, r.posesionPct);
         h += this._htmlStatRow('TIEMPO EN POSESIÓN', fmtSegundos(m.tiempoPosesion), fmtSegundos(r.tiempoPosesion), m.tiempoPosesion, r.tiempoPosesion);
         h += this._htmlStatRow('GOLES', String(c.golesMios), String(c.golesOtro), c.golesMios, c.golesOtro);
@@ -698,7 +747,7 @@ Object.assign(Game.prototype, {
         h += this._htmlStatRow('PASES COMPLETADOS', `${m.pasesCompletados}/${m.pases} (${m.precisionPases}%)`, `${r.pasesCompletados}/${r.pases} (${r.precisionPases}%)`, m.pasesCompletados, r.pasesCompletados);
         h += this._htmlStatRow('BARRIDAS (QUITES)', `${m.barridas} (${m.barridasExitosas})`, `${r.barridas} (${r.barridasExitosas})`, m.barridas, r.barridas);
         h += this._htmlStatRow('RECUPERACIONES', String(m.recuperaciones), String(r.recuperaciones), m.recuperaciones, r.recuperaciones);
-        h += this._htmlStatRow('PÉRDIDAS DE BALÓN', String(m.perdidas), String(r.perdidas), m.perdidas, r.perdidas);
+        h += this._htmlStatRow('PÉRDIDAS DE BALÓN', String(m.perdidas), String(r.perdidas), m.perdidas, r.perdidas, { invertirMejor: true });
         h += this._htmlStatRow('ATAJADAS', String(m.atajadas), String(r.atajadas), m.atajadas, r.atajadas);
         h += this._htmlStatRow('ATAQUES / ÁREA', `${m.ataques} (${m.llegadasArea})`, `${r.ataques} (${r.llegadasArea})`, m.ataques, r.ataques);
         h += '</div>';
@@ -735,7 +784,7 @@ Object.assign(Game.prototype, {
             return b;
         };
 
-        return bloqueEquipo(c.cortoMio, mios) + bloqueEquipo(c.cortoOtro, otros);
+        return `<div class="pm-ratings-cols">${bloqueEquipo(c.cortoMio, mios)}${bloqueEquipo(c.cortoOtro, otros)}</div>`;
     },
 
     _htmlTabEventos(c, clipsDisponibles) {

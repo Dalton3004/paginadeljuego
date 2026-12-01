@@ -172,21 +172,21 @@ Object.assign(Game.prototype, {
                             <span>Supercopa: <b>${ficha.vitrina.supercopas}</b></span>
                             <span>Estado: <b style="color:${ficha.forma.color}">${escClub(ficha.forma.icono)} ${escClub(ficha.forma.nombre)}</b></span>
                         </div>
-                        <div style="margin-top:6px">
+                        <div class="mc-fav-actions">
                             ${
                                 esFavorito
-                                    ? `<button type="button" class="pm-tool-btn" data-mc-fav="" style="padding:5px 8px;font-size:6.5px">QUITAR EQUIPO FAVORITO</button>`
-                                    : `<button type="button" class="pm-tool-btn" data-mc-fav="${escClub(ficha.equipo.id)}" style="padding:5px 8px;font-size:6.5px;border-color:#ffcc00;color:#ffcc00">★ ELEGIR COMO EQUIPO FAVORITO</button>`
+                                    ? `<button type="button" class="pm-tool-btn mc-fav-btn" data-mc-fav="">✕ QUITAR EQUIPO FAVORITO</button>`
+                                    : `<button type="button" class="pm-tool-btn mc-fav-btn is-cta" data-mc-fav="${escClub(ficha.equipo.id)}">★ ELEGIR COMO EQUIPO FAVORITO</button>`
                             }
                         </div>
                     </div>
                 </div>
 
-                <div class="lg-tabs nw-tabs" role="tablist">
+                <div class="lg-tabs nw-tabs mc-tabs-4" role="tablist">
                     <button type="button" role="tab" data-mc-act="tab-resumen" class="${this._miClubTab === 'resumen' ? 'on' : ''}">PLANTEL</button>
-                    <button type="button" role="tab" data-mc-act="tab-vitrina" class="${this._miClubTab === 'vitrina' ? 'on' : ''}">FESTEJOS</button>
+                    <button type="button" role="tab" data-mc-act="tab-vitrina" class="${this._miClubTab === 'vitrina' ? 'on' : ''}">VITRINA</button>
                     <button type="button" role="tab" data-mc-act="tab-campanas" class="${this._miClubTab === 'campanas' ? 'on' : ''}">RIVALES</button>
-                    <button type="button" role="tab" data-mc-act="tab-palmares" class="${this._miClubTab === 'palmares' ? 'on' : ''}">🏅 PALMARÉS Y RÉCORDS</button>
+                    <button type="button" role="tab" data-mc-act="tab-palmares" class="${this._miClubTab === 'palmares' ? 'on' : ''}">🏅 PALMARÉS</button>
                 </div>
 
                 <div class="nw-body">${body}</div>
@@ -225,9 +225,12 @@ Object.assign(Game.prototype, {
                         : `VEL ${a.velocidad} · TIR ${a.tiro} · REG ${a.regate} · PAS ${a.pase} · DEF ${a.defensa}`;
                 return `
                     <div class="mc-player-chip ${j.slot === 'gk' ? 'gk' : ''}">
-                        <span>${escClub(j.puesto)} · MEDIA ${j.media}</span>
+                        <div class="mc-player-top">
+                            <span>${escClub(j.puesto)}</span>
+                            <em class="ui-rating-badge ${j.media >= 82 ? 'elite' : 'good'}">${j.media}</em>
+                        </div>
                         <b>${escClub(j.nombre)}</b>
-                        <small style="display:block;font-size:8px;color:#9ecbff;margin-top:3px">${statsLinea}</small>
+                        <small class="mc-player-attrs">${statsLinea}</small>
                         ${chipsRasgos ? `<div class="mc-traits-row">${chipsRasgos}</div>` : ''}
                     </div>
                 `;

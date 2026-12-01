@@ -724,21 +724,34 @@ export class CopaModo {
             ? 'EDICIÓN FINALIZADA'
             : `${rAct ? rAct.nombre : ''} · ${C.formato === 'idayvuelta' ? 'IDA Y VUELTA' : 'PARTIDO ÚNICO'}`;
 
-        let h =
-            `<div class="lg-wrap"><div class="lg-toast" role="status"></div>` +
-            `<h2 class="lg-title">🏆 COPA CHAQUITO</h2>` +
-            `<p class="lg-sub">${escCopa(sub)}</p>`;
+        const pathPills = C.rondas
+            .map((r, idx) => {
+                const esActiva = idx === C.rondaActual && !fin;
+                const esVista = idx === this.rondaVista && this.tab === 'cuadro';
+                const cls = `${r.cerrada ? 'done' : ''} ${esActiva ? 'live' : ''} ${esVista ? 'viewing' : ''}`.trim();
+                const icono = idx === C.rondas.length - 1 ? '🏆 ' : r.cerrada ? '✓ ' : '';
+                return `<button type="button" class="cp-path-step ${cls}" data-cp-act="ver-ronda" data-ronda="${idx}">${icono}${escCopa(r.nombre)}</button>`;
+            })
+            .join('<span class="cp-path-arrow" aria-hidden="true">→</span>');
 
-        h += fin ? this._htmlTarjetaCampeon() : this._htmlTarjetaAccion();
-
-        h +=
+        const colDerecha =
             `<div class="lg-tabs" role="tablist">` +
-            `<button type="button" role="tab" data-cp-act="tab-cuadro" class="${this.tab === 'cuadro' ? 'on' : ''}">CUADRO</button>` +
-            `<button type="button" role="tab" data-cp-act="tab-historial" class="${this.tab === 'historial' ? 'on' : ''}">HISTORIAL</button>` +
-            `<button type="button" role="tab" data-cp-act="abrir-noticias">NOTICIAS</button>` +
-            `</div>`;
+            `<button type="button" role="tab" data-cp-act="tab-cuadro" class="${this.tab === 'cuadro' ? 'on' : ''}">CUADRO DE LLAVES</button>` +
+            `<button type="button" role="tab" data-cp-act="tab-historial" class="${this.tab === 'historial' ? 'on' : ''}">CAMPEONES</button>` +
+            `<button type="button" role="tab" data-cp-act="abrir-noticias">DIARIO</button>` +
+            `</div>` +
+            (this.tab === 'historial' ? this._htmlHistorial() : this._htmlCuadro());
 
-        h += this.tab === 'historial' ? this._htmlHistorial() : this._htmlCuadro();
+        let h =
+            `<div class="lg-wrap lg-wide-shell cp-shell"><div class="lg-toast" role="status"></div>` +
+            `<div class="lg-top-head"><div><h2 class="lg-title">🥇 COPA CHAQUITO</h2>` +
+            `<p class="lg-sub">${escCopa(sub)}</p></div>` +
+            `<button type="button" class="action-btn secondary lg-head-back" data-cp-act="menu">← MENÚ PRINCIPAL</button></div>` +
+            `<nav class="cp-path-strip" aria-label="Camino a la final">${pathPills}</nav>` +
+            `<div class="lg-main-split">` +
+            `<div class="lg-side-col">${fin ? this._htmlTarjetaCampeon() : this._htmlTarjetaAccion()}</div>` +
+            `<div class="lg-content-col">${colDerecha}</div>` +
+            `</div>`;
 
         h +=
             `<div class="lg-actions">` +
@@ -746,7 +759,7 @@ export class CopaModo {
                 ? `<button type="button" class="action-btn" data-cp-act="ir-supercopa">⭐ JUGAR SUPERCOPA CHAQUITO</button>`
                 : '') +
             `<button type="button" class="action-btn secondary" data-cp-act="ir-club">🏛 MI CLUB</button>` +
-            `<button type="button" class="action-btn secondary" data-cp-act="ir-liga">IR A LIGA</button>` +
+            `<button type="button" class="action-btn secondary" data-cp-act="ir-liga">🏆 IR A LIGA</button>` +
             `<button type="button" class="action-btn secondary" data-cp-act="nueva">NUEVA COPA</button>` +
             `<button type="button" class="action-btn secondary" data-cp-act="menu">MENÚ PRINCIPAL</button>` +
             `</div></div>`;
@@ -888,6 +901,13 @@ export class CopaModo {
             if (typeof this.game._abrirPantallaNoticias === 'function') {
                 this.ocultar();
                 this.game._abrirPantallaNoticias('copa');
+            }
+        } else if (act === 'ver-ronda') {
+            const rIdx = Number(b.dataset.ronda);
+            if (Number.isFinite(rIdx) && rIdx >= 0 && rIdx < this.copa.rondas.length) {
+                this.tab = 'cuadro';
+                this.rondaVista = rIdx;
+                this.render();
             }
         } else if (act === 'ronda-prev') {
             this.rondaVista = Math.max(0, this.rondaVista - 1);

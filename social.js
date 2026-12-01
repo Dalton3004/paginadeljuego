@@ -347,13 +347,55 @@ const SocialUI = (() => {
         return h;
     }
 
+    const statCard = (k, v, cls) => '<div class="sc-stat ' + (cls || '') + '"><b>' + v + '</b><span>' + k + '</span></div>';
+
+    /**
+     * Totales y promedios de TODOS los partidos jugados en este dispositivo (Solo, Liga, Copa,
+     * Supercopa, Historia y Online), con o sin sesión. Fuente: HistorialLocalStore.
+     */
+    function renderStatsLocales(pLocal) {
+        if (!pLocal || !pLocal.partidas) {
+            return '<p class="sc-empty">Todavía no jugaste partidos en este dispositivo. ¡Jugá uno y tus estadísticas aparecen acá!</p>';
+        }
+        let h = '<p class="sc-section-title">TUS PARTIDOS · ÚLTIMOS ' + pLocal.partidas + '</p>';
+        h += '<div class="sc-stats">';
+        h += statCard('PJ', pLocal.partidas);
+        h += statCard('PG', pLocal.ganadas, 'win');
+        h += statCard('PE', pLocal.empatadas, 'draw');
+        h += statCard('PP', pLocal.perdidas, 'loss');
+        h += statCard('GF', pLocal.golesFavor);
+        h += statCard('GC', pLocal.golesContra);
+        h += statCard('% VICT', (pLocal.efectividad || 0) + '%', 'gold');
+        h += statCard('MEJOR RACHA', pLocal.mejorRacha || 0);
+        h += '</div>';
+        const st = pLocal.estadisticas;
+        if (st && st.partidosConStats > 0) {
+            const rachaTxt = pLocal.rachaActual > 0 ? ('+' + pLocal.rachaActual) : String(pLocal.rachaActual || 0);
+            h += '<div class="sc-stats">';
+            h += statCard('POSESIÓN', st.posesionPromedio + '%');
+            h += statCard('AL ARCO', st.tirosAlArco + '/' + st.tiros);
+            h += statCard('% PASES', st.precisionPases + '%');
+            h += statCard('RECUP.', st.recuperaciones);
+            h += statCard('ATAJADAS', st.atajadas);
+            h += statCard('RACHA', rachaTxt, pLocal.rachaActual > 0 ? 'win' : (pLocal.rachaActual < 0 ? 'loss' : ''));
+            h += statCard('INVICTO', pLocal.partidosInvicto || 0);
+            h += statCard('MARCANDO', pLocal.partidosMarcando || 0);
+            h += '</div>';
+        }
+        return h;
+    }
+
     function renderPerfil() {
         const me = SocialStore.yo();
         const catalogo = (typeof EQUIPOS !== 'undefined' && Array.isArray(EQUIPOS)) ? EQUIPOS : [];
         const fav = describirEquipoFavorito(EquipoFavoritoStore.obtener(), catalogo);
+        const pLocal = (typeof HistorialLocalStore !== 'undefined' && HistorialLocalStore.perfil)
+            ? HistorialLocalStore.perfil()
+            : null;
 
         if (!me) {
             let h = renderSelectorEquipoFavorito();
+            h += renderStatsLocales(pLocal);
             h += '<div class="sc-row2" style="margin-bottom:10px">';
             h += '<button type="button" class="action-btn cfg-mini" data-abrir-club>🏛 MI CLUB</button>';
             h += '<button type="button" class="action-btn secondary cfg-mini" data-abrir-palmares>🏅 PALMARÉS Y RÉCORDS</button>';
@@ -379,8 +421,10 @@ const SocialUI = (() => {
 
         h += renderSelectorEquipoFavorito();
 
+        const stat = statCard;
+        // Ranking (puntos de rango): en cuentas de servidor solo suma partidos online.
+        h += '<p class="sc-section-title">' + (me.remoto ? 'RANKING ONLINE' : 'RANKING') + '</p>';
         h += '<div class="sc-stats">';
-        const stat = (k, v, cls) => '<div class="sc-stat ' + (cls || '') + '"><b>' + v + '</b><span>' + k + '</span></div>';
         h += stat('PTS', j.pts, 'gold');
         h += stat('PJ', j.pj);
         h += stat('PG', j.pg, 'win');
@@ -391,23 +435,7 @@ const SocialUI = (() => {
         h += stat('% VICT', efect + '%');
         h += '</div>';
 
-        const pLocal = (typeof HistorialLocalStore !== 'undefined' && HistorialLocalStore.perfil)
-            ? HistorialLocalStore.perfil()
-            : null;
-        if (pLocal && pLocal.estadisticas && pLocal.estadisticas.partidosConStats > 0) {
-            const st = pLocal.estadisticas;
-            const rachaTxt = pLocal.rachaActual > 0 ? ('+' + pLocal.rachaActual) : String(pLocal.rachaActual || 0);
-            h += '<div class="sc-stats">';
-            h += stat('POSESIÓN', st.posesionPromedio + '%');
-            h += stat('AL ARCO', st.tirosAlArco + '/' + st.tiros);
-            h += stat('% PASES', st.precisionPases + '%');
-            h += stat('RECUP.', st.recuperaciones);
-            h += stat('ATAJADAS', st.atajadas);
-            h += stat('RACHA', rachaTxt, pLocal.rachaActual > 0 ? 'win' : (pLocal.rachaActual < 0 ? 'loss' : ''));
-            h += stat('INVICTO', pLocal.partidosInvicto || 0);
-            h += stat('MARCANDO', pLocal.partidosMarcando || 0);
-            h += '</div>';
-        }
+        h += renderStatsLocales(pLocal);
 
         if (typeof CarreraStore !== 'undefined' && CarreraStore.leer) {
             const cSt = CarreraStore.leer();

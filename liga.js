@@ -717,23 +717,25 @@ export class LigaModo {
                 + `</div>`;
         }
 
-        let h = '<div class="lg-wrap"><div class="lg-toast" role="status"></div>'
-            + '<h2 class="lg-title">LIGA CHAQUITO F8</h2>'
-            + '<p class="lg-sub">' + sub + ' · DIFICULTAD ' + this._dif(L.dificultad) + ' · ' + (L.formato === 'idayvuelta' ? 'IDA Y VUELTA' : 'SOLO IDA') + '</p>'
-            + rutaHtml
-            + tickerHtml;
-
-        h += fin ? this._tarjetaFinal() : this._tarjetaProximo(hojaRuta);
-
-        h += '<div class="lg-tabs lg-tabs-4" role="tablist">'
+        let colPrincipal = '<div class="lg-tabs lg-tabs-4" role="tablist">'
             + '<button type="button" role="tab" data-act="tab-tabla" class="' + (this.tab === 'tabla' ? 'on' : '') + '">TABLA</button>'
             + '<button type="button" role="tab" data-act="tab-fechas" class="' + (this.tab === 'fechas' ? 'on' : '') + '">FECHAS</button>'
             + '<button type="button" role="tab" data-act="tab-objetivos" class="' + (this.tab === 'objetivos' ? 'on' : '') + '">OBJETIVOS</button>'
             + '<button type="button" role="tab" data-act="abrir-noticias">DIARIO</button></div>';
 
-        if (this.tab === 'fechas') h += this._htmlFechas();
-        else if (this.tab === 'objetivos') h += this._htmlObjetivos();
-        else h += this._htmlTabla();
+        if (this.tab === 'fechas') colPrincipal += this._htmlFechas();
+        else if (this.tab === 'objetivos') colPrincipal += this._htmlObjetivos();
+        else colPrincipal += this._htmlTabla();
+
+        let h = '<div class="lg-wrap lg-wide-shell"><div class="lg-toast" role="status"></div>'
+            + '<div class="lg-top-head"><div><h2 class="lg-title">🏆 LIGA CHAQUITO F8</h2>'
+            + '<p class="lg-sub">' + sub + ' · DIFICULTAD ' + this._dif(L.dificultad) + ' · ' + (L.formato === 'idayvuelta' ? 'IDA Y VUELTA' : 'SOLO IDA') + '</p></div>'
+            + '<button type="button" class="action-btn secondary lg-head-back" data-act="menu">← MENÚ PRINCIPAL</button></div>'
+            + rutaHtml
+            + '<div class="lg-main-split">'
+            + '<div class="lg-side-col">' + (fin ? this._tarjetaFinal() : this._tarjetaProximo(hojaRuta)) + tickerHtml + '</div>'
+            + '<div class="lg-content-col">' + colPrincipal + '</div>'
+            + '</div>';
 
         h += '<div class="lg-actions">'
             + (fin && this.game.supercopa && this.game.supercopa.disponible()
@@ -741,7 +743,7 @@ export class LigaModo {
                 : '')
             + '<button type="button" class="action-btn" data-act="guardar">GUARDAR TORNEO</button>'
             + '<button type="button" class="action-btn secondary" data-act="ir-club">🏛 MI CLUB</button>'
-            + '<button type="button" class="action-btn secondary" data-act="ir-copa">🏆 COPA CHAQUITO</button>'
+            + '<button type="button" class="action-btn secondary" data-act="ir-copa">🥇 COPA CHAQUITO</button>'
             + '<button type="button" class="action-btn secondary" data-act="nueva">NUEVA LIGA</button>'
             + '<button type="button" class="action-btn secondary" data-act="menu">MENÚ PRINCIPAL</button></div></div>';
         this.root.innerHTML = h;
@@ -852,13 +854,13 @@ export class LigaModo {
         const L = this.liga;
         const t = LigaCore.tabla(L);
         let h = '<div class="lg-scroll"><table class="lg-table"><thead><tr><th>#</th><th class="l">EQUIPO</th>'
-            + '<th>PJ</th><th>G</th><th>E</th><th>P</th><th class="x">GF</th><th class="x">GC</th><th>DG</th><th>PTS</th></tr></thead><tbody>';
+            + '<th>PJ</th><th class="col-wdl">G</th><th class="col-wdl">E</th><th class="col-wdl">P</th><th class="x">GF</th><th class="x">GC</th><th>DG</th><th>PTS</th></tr></thead><tbody>';
         t.forEach((r, i) => {
             const eq = this._eq(r.id);
             const cls = (r.id === L.miEquipo ? 'mio ' : '') + (i === 0 ? 'lider' : '');
             h += '<tr class="' + cls + '"><td>' + (i + 1) + '</td>'
                 + '<td class="l">' + this._badge(r.id) + '<span>' + this._esc(eq.corto) + '</span></td>'
-                + '<td>' + r.pj + '</td><td>' + r.g + '</td><td>' + r.e + '</td><td>' + r.p + '</td>'
+                + '<td>' + r.pj + '</td><td class="col-wdl">' + r.g + '</td><td class="col-wdl">' + r.e + '</td><td class="col-wdl">' + r.p + '</td>'
                 + '<td class="x">' + r.gf + '</td><td class="x">' + r.gc + '</td>'
                 + '<td>' + (r.dg > 0 ? '+' : '') + r.dg + '</td><td class="pts">' + r.pts + '</td></tr>';
         });

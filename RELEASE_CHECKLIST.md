@@ -1,6 +1,6 @@
-# Liga Chaquito F8 — Entrega Oficial de Release (`v1.0.0` · PWA `chaquito-v49`)
+# Liga Chaquito F8 — Entrega Oficial de Release (`v1.1.0-main2` · PWA `chaquito-v50`)
 
-Documento oficial de cierre técnico (**Etapa 39 — Finishing / Versión Definitiva**) que consolida versión, changelog integral, catálogo de funcionalidades, limitaciones conocidas, comandos de compilación/calidad, guía de despliegue y lista de verificación final.
+Documento oficial de cierre técnico (**Etapas 1 a 28 — Rediseño UX/UI Integral + Corrección de Bugs Críticos sobre Fases A–F**) que consolida versión, changelog integral, catálogo de funcionalidades, limitaciones conocidas, comandos de compilación/calidad, guía de despliegue y lista de verificación final.
 
 ---
 
@@ -10,9 +10,9 @@ Documento oficial de cierre técnico (**Etapa 39 — Finishing / Versión Defini
 |---|---|
 | **Producto** | Liga Chaquito F8 |
 | **Versión de paquete (`package.json`)** | `1.0.0` |
-| **Versión de protocolo y caché PWA (`config.js` / `sw.js`)** | `v49` (`chaquito-v49`) |
+| **Versión de protocolo y caché PWA (`config.js` / `sw.js`)** | `v50` (`chaquito-v50`) |
 | **Motor de servidor** | Node.js `>= 20.0.0` (Express 4 + Socket.IO 4, simulación autoritativa a `60 Hz`) |
-| **Cliente** | HTML5 Canvas 2D + ES Modules empacados con `esbuild` (`0 warnings`) + PWA offline-ready |
+| **Cliente** | HTML5 Canvas 2D + ES Modules + CSS hasheado en `dist/a/` (`0 warnings`) + PWA offline-ready |
 | **Clubes y planteles oficiales** | `13` clubes · `52` jugadores canónicos (`3` de campo + `1` arquero por club) |
 
 ---
@@ -104,11 +104,12 @@ docker run -d \
 
 ## 7. Checklist Oficial de Release
 
-- [x] **40 Etapas del Plan Maestro (`Etapa 0` a `Etapa 39`)** implementadas y conectadas al estado real del juego.
-- [x] **Compilación limpia (`npm run build`):** `dist/` generado con hash de contenido, **0 errores y 0 warnings**.
+- [x] **Plan Maestro Fases A–F + 28 Etapas de Rediseño UX/UI y Bugfixes (`MAIN2`)** implementados y conectados al estado real del juego.
+- [x] **Compilación limpia (`npm run build`):** `dist/a/` generado con hash de contenido para JS **y CSS**, **0 errores y 0 warnings**.
 - [x] **Calidad estática (`npm run lint`):** 7 linters superados (`ESLint`, `Oxlint`, `Stylelint`, `HTMLHint`, `Markdownlint`, `Knip` y `lint-project.mjs`).
-- [x] **Regresión automatizada (`npm test`):** 19 suites pasando al 100% (motor, online, HTTP, persistencia, accesibilidad y temporada E2E).
+- [x] **Regresión automatizada (`npm test`):** 21 suites pasando al 100% (motor, online, HTTP, persistencia, teclado PC, PWA/stats, rediseño UX/UI y temporada E2E).
+- [x] **QA Responsivo en Navegador Real:** 13 viewports de PC (`1280×720` a `1920×1080`), Móvil (`320×568` a `430×932`) y Tablet (`768×1024`, `1024×768`) verificados sin overflow horizontal ni recorte táctil.
 - [x] **Rendimiento y carga (`npm run loadtest`):** 20 salas 60 Hz concurrentes dentro del presupuesto de `16.67 ms/tick` y compactación sin GC en cliente.
 - [x] **Seguridad competitiva:** servidor autoritativo aislado de atributos/forma/arcade offline y rechazo HTTP `403` ante envíos competitivos falsificados.
 - [x] **Persistencia retrocompatible:** cuentas legadas inician sesión sin pérdida de datos y reciben defaults seguros en JSON y PostgreSQL.
-- [x] **Revisión de UI y PWA:** cero textos `"próximamente"` / `TODO:` en pantallas y `VERSION_JUEGO` (`v49`) sincronizada con `sw.js`.
+- [x] **Revisión de UI y PWA:** cero textos `"próximamente"` / `TODO:` en pantallas y `VERSION_JUEGO` (`v50`) sincronizada con `sw.js` (`chaquito-v50`).

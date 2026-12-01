@@ -20,6 +20,7 @@ import '../game/noticias_ui.js';
 import '../game/mi_club_ui.js';
 import '../game/modos_extra_ui.js';
 import '../game/navegacion_ui.js';
+import '../game/menu_dashboard.js';
 import '../game/fase_d_partido.js';
 import '../game/postpartido.js';
 import '../game/input.js';
@@ -31,6 +32,7 @@ import { SettingsUI } from '../settings.js';
 
 // Telemetría: errores del cliente + latencia hacia el servidor
 import { crearTelemetria } from '../net/telemetria.js';
+import { instalarActualizaciones } from './actualizacion.js';
 
 // Arranque
 function boot() {
@@ -48,12 +50,8 @@ function boot() {
     } catch (e) { /* optional */ }
 }
 
-// PWA: service worker (carga rápida y Solo/Liga sin conexión). Falla en silencio si el navegador no lo soporta.
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-    });
-}
+// PWA: service worker (carga rápida y Solo/Liga sin conexión) + aviso de versión nueva.
+instalarActualizaciones();
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

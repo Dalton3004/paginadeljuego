@@ -15,7 +15,7 @@
 | **Instancia PostgreSQL en vivo** | `schema.sql` y `persistencia_pg.js` incluyen las tablas y migraciones idempotentes (`equipo_favorito`, `carrera_json`) y son validados por `scripts/lint-project.mjs`, pero en desarrollo sin `DATABASE_URL` los tests corren contra `persistencia_json.js`. |
 | **Créditos editoriales y contacto (`CREDITS.md`)** | Conviene revisar y completar autor/correo de contacto definitivo antes de publicar en un dominio comercial público. |
 | **Borrado autoservicio de cuenta y filtros avanzados de ranking por período** | Mantienen el alcance original: la baja de cuenta se solicita al administrador (`ADMIN_TOKEN` / respaldo). |
-| **Prueba física en teléfonos reales** | La responsividad (`< 400px`), Service Worker (`chaquito-v49`), táctil configurable y `reduceMotion` están implementados y cubiertos por tests, recomendándose una pasada visual rápida en iOS Safari / Android Chrome tras publicar. |
+| **Prueba física en teléfonos reales** | La responsividad (`< 400px`), Service Worker (`chaquito-v50`), táctil configurable y `reduceMotion` están implementados y cubiertos por tests, recomendándose una pasada visual rápida en iOS Safari / Android Chrome tras publicar. |
 
 ## Decisiones de Arquitectura Vigentes
 - **`/metrics`:** expuesto en formato Prometheus/JSON; si el servidor se publica directo a internet sin proxy, se sugiere restringirlo en el reverse proxy.

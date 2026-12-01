@@ -411,8 +411,30 @@ export class Game {
     }
 
 
+    /**
+     * Online: `estado_juego: FINALIZADO` y `resumen_partido` viajan por eventos distintos.
+     * Se espera un momento al resumen antes de persistir para no guardar `stats: null`.
+     */
+    _esperandoResumenOnline() {
+        if (!this.enLinea || this._ultimoResumenOnline) return false;
+        const ahora = Date.now();
+        if (!this._esperaResumenDesde) this._esperaResumenDesde = ahora;
+        return ahora - this._esperaResumenDesde < 2500;
+    }
+
+    /** Llega `resumen_partido` tarde: completa la entrada local ya guardada sin duplicarla. */
+    _completarStatsOnlineTardias() {
+        if (!this.enLinea || !this._ultimoResumenOnline || !this._entradaHistorialSinStats) return;
+        const ladoMio = this.rolEnLinea === 'Visitante' ? 'rival' : 'local';
+        const eq = this._ultimoResumenOnline.equipos && this._ultimoResumenOnline.equipos[ladoMio];
+        if (!eq) return;
+        const ok = HistorialLocalStore.actualizarStats(this._entradaHistorialId, { ...eq, figura: this._ultimoResumenOnline.figura || null });
+        if (ok) this._entradaHistorialSinStats = false;
+    }
+
     _anotarResultadoRanking(cartel) {
         if (this._rankingAnotado) return;
+        if (this._esperandoResumenOnline()) return;
         this._rankingAnotado = true;
         // Etapas 19 y 20: Desafíos y Chaquito Arcade tienen su propio registro y no alteran récords oficiales
         if (this.modoDesafio || this.modoArcade) return;
@@ -452,7 +474,7 @@ export class Game {
             ? (this.seleccion && this.seleccion.local)
             : (this.seleccion && this.seleccion.rival);
 
-        HistorialLocalStore.registrar({
+        const entrada = HistorialLocalStore.registrar({
             resultado,
             gf,
             gc,
@@ -461,6 +483,8 @@ export class Game {
             equipoRival: eqRivalId || '',
             stats,
         });
+        this._entradaHistorialId = entrada ? entrada.id : null;
+        this._entradaHistorialSinStats = !!(entrada && !entrada.stats && this.enLinea);
 
         // En online el servidor ya persiste el partido y el ranking de forma autoritativa
         if (this.enLinea) return;
@@ -479,6 +503,7 @@ export class Game {
 
     _procesarCarreraFinPartido() {
         if (this._carreraProcesada || !this.gestor) return;
+        if (this._esperandoResumenOnline()) return;
         this._carreraProcesada = true;
         if (this.modoDesafio || this.modoArcade) return;
 
@@ -579,11 +604,16 @@ export class Game {
         if (typeof AuthStore !== 'undefined' && typeof AuthStore.respaldarCarreraRemota === 'function') {
             AuthStore.respaldarCarreraRemota().catch(() => null);
         }
+        // Online: la carrera puede procesarse después de abrir el post-partido; refrescar noticias/impacto.
+        if (this.enLinea && typeof this._refrescarPostPartidoOnline === 'function') this._refrescarPostPartidoOnline();
     }
 
     _initMatch() {
         this._rankingAnotado = false;
         this._carreraProcesada = false;
+        this._esperaResumenDesde = 0;
+        this._entradaHistorialId = null;
+        this._entradaHistorialSinStats = false;
         this._finalEspecialCelebrado = false;
         this._resultadoPenales = null;
         this._ultimoPaqueteCarrera = null;
@@ -746,6 +776,9 @@ export class Game {
         this._sfxKickCooldown = 0;
         this._faseMusicaActual = '';
         this._updateMatchMusic();
+        if (!this.menuVisible && typeof this._prepararFocoPartido === 'function') {
+            this._prepararFocoPartido();
+        }
     }
 
     _keysVacias() {
@@ -858,8 +891,10 @@ export class Game {
             }
             if (this.fx && this._netListo && this.gestor && !this.gestor.pausado) this.fx.update(dt);
             this._updateMatchSfx(dt);
-            if (this.gestor && this.gestor.estado === EstadoPartido.FINALIZADO && !this._carreraProcesada) {
-                this._procesarCarreraFinPartido();
+            if (this.gestor && this.gestor.estado === EstadoPartido.FINALIZADO) {
+                // Reintenta mientras se espera `resumen_partido` (ver _esperandoResumenOnline).
+                if (!this._rankingAnotado && this.gestor.cartel) this._anotarResultadoRanking(this.gestor.cartel);
+                if (!this._carreraProcesada) this._procesarCarreraFinPartido();
             }
             if (typeof this._updatePostPartido === 'function') this._updatePostPartido(dt);
             this._inputFrame++;

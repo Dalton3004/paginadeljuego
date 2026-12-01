@@ -1,0 +1,714 @@
+/* ==========================================================================
+ * Liga Chaquito F8 — postmatch.css (Etapas 12, 13, 14 y 16)
+ * 1) Controles táctiles móviles ergonómicos sin recorte en bordes.
+ * 2) Post-partido responsivo (PC 2 columnas / Móvil 1 columna scrolleable).
+ * 3) Barras comparativas visuales con resaltado de líder.
+ * 4) Conferencia de prensa como escena visual de sala de prensa.
+ * ========================================================================== */
+
+/* ---------- 1. Controles Táctiles Móviles (Etapa 12) ---------- */
+#touch-controls {
+    --tc-scale: 1;
+}
+
+/* Escala segura por esquina: jamás recorta el joystick ni los botones fuera del teléfono */
+#touch-controls.tc-scale-compacto {
+    --tc-scale: 0.9;
+    transform: none;
+}
+
+#touch-controls.tc-scale-grande {
+    --tc-scale: 1.1;
+    transform: none;
+}
+
+#touch-controls .touch-left {
+    transform: scale(var(--tc-scale));
+    transform-origin: bottom left;
+}
+
+#touch-controls .touch-actions {
+    transform: scale(var(--tc-scale));
+    transform-origin: bottom right;
+}
+
+#touch-controls.tc-zurdo .touch-left {
+    transform-origin: bottom right;
+}
+
+#touch-controls.tc-zurdo .touch-actions {
+    transform-origin: bottom left;
+}
+
+#touch-controls .tc-pausa {
+    min-height: 40px;
+    padding: 0 calc(15 * var(--u));
+    border-radius: var(--radius-pill);
+    font-family: var(--font-ui);
+    font-size: max(12px, calc(12 * var(--u)));
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    background: rgba(7, 19, 38, 0.9);
+    border: 1.5px solid rgba(130, 175, 235, 0.55);
+}
+
+#touch-controls .tc-cluster {
+    width: calc(174 * var(--u));
+    height: calc(168 * var(--u));
+}
+
+#touch-controls .tc-cluster button {
+    font-family: var(--font-ui);
+    font-weight: 800;
+    transition: transform 70ms ease-out, box-shadow 70ms ease-out, filter 70ms ease-out;
+}
+
+#touch-controls .tc-cluster button.pulsado {
+    transform: scale(0.93);
+    filter: brightness(1.3);
+    box-shadow: 0 0 0 calc(3 * var(--u)) rgba(255, 224, 92, 0.85), 0 0 calc(16 * var(--u)) rgba(255, 204, 0, 0.45);
+}
+
+/* Separación más holgada y rótulos legibles (mínimo ~10px incluso en 320px) */
+#touch-controls .tc-cambiar {
+    left: calc(18 * var(--u));
+    top: calc(20 * var(--u));
+    width: calc(64 * var(--u));
+    height: calc(64 * var(--u));
+    font-size: max(9.5px, calc(9.5 * var(--u)));
+}
+
+#touch-controls .tc-pase {
+    left: 0;
+    top: calc(100 * var(--u));
+    width: calc(65 * var(--u));
+    height: calc(65 * var(--u));
+    font-size: max(11px, calc(11.5 * var(--u)));
+}
+
+#touch-controls .tc-grande {
+    left: calc(98 * var(--u));
+    top: 0;
+    width: calc(68 * var(--u));
+    height: calc(68 * var(--u));
+    font-size: max(10.5px, calc(11 * var(--u)));
+}
+
+#touch-controls .tc-sprint {
+    left: calc(86 * var(--u));
+    top: calc(82 * var(--u));
+    width: calc(86 * var(--u));
+    height: calc(86 * var(--u));
+    font-size: max(12px, calc(13 * var(--u)));
+}
+
+/* ---------- 2. Post-Partido Responsivo (Etapa 13) ---------- */
+#postmatch-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(23, 62, 120, 0.52) 0%, rgba(5, 11, 24, 0.97) 70%),
+        rgba(4, 9, 20, 0.96);
+    padding: clamp(12px, 2.4vh, 28px) clamp(10px, 2.4vw, 28px) calc(28px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+#postmatch-screen[hidden] {
+    display: none !important;
+}
+
+#postmatch-screen .pm-card {
+    width: min(100%, var(--container-md));
+    margin: 0 auto;
+    padding: clamp(16px, 2.5vw, 28px);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-default);
+    background: linear-gradient(175deg, rgba(16, 36, 68, 0.96) 0%, rgba(8, 18, 36, 0.98) 100%);
+    box-shadow: var(--shadow-lg);
+    font-family: var(--font-ui);
+    color: var(--text-primary);
+}
+
+#postmatch-screen .pm-card.pm-win {
+    border-color: rgba(61, 220, 132, 0.55);
+}
+
+#postmatch-screen .pm-card.pm-loss {
+    border-color: rgba(255, 92, 102, 0.5);
+}
+
+#postmatch-screen .pm-card.pm-champ {
+    border: 2px solid var(--accent-gold);
+    box-shadow: 0 0 36px rgba(255, 204, 0, 0.22), var(--shadow-lg);
+}
+
+#postmatch-screen .pm-top-kicker {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    text-align: center;
+    margin-bottom: 6px;
+}
+
+#postmatch-screen .pm-result-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 2.4vw, 1.65rem);
+    text-align: center;
+    margin: 0 0 6px;
+    letter-spacing: 1.5px;
+}
+
+#postmatch-screen .pm-win .pm-result-title { color: var(--accent-green); }
+#postmatch-screen .pm-loss .pm-result-title { color: var(--accent-red); }
+#postmatch-screen .pm-draw .pm-result-title { color: var(--accent-gold); }
+#postmatch-screen .pm-champ .pm-result-title { color: var(--accent-gold); }
+
+#postmatch-screen .pm-winner-line {
+    font-family: var(--font-ui);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: var(--sp-4);
+}
+
+/* Marcador grande con escudos y goleadores */
+#postmatch-screen .pm-scoreboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(10px, 2.2vw, 24px);
+    padding: clamp(14px, 2vw, 22px);
+    margin-bottom: var(--sp-4);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: rgba(5, 12, 26, 0.72);
+}
+
+#postmatch-screen .pm-badge {
+    width: clamp(48px, 6vw, 68px);
+    height: clamp(56px, 7vw, 80px);
+    object-fit: contain;
+}
+
+#postmatch-screen .pm-badge.sm {
+    width: 44px;
+    height: 52px;
+}
+
+#postmatch-screen .pm-badge.xs {
+    width: 32px;
+    height: 38px;
+}
+
+#postmatch-screen .pm-team-name {
+    font-family: var(--font-display);
+    font-size: clamp(0.72rem, 1.15vw, 0.92rem);
+    color: var(--text-primary);
+    margin-top: 4px;
+    line-height: 1.35;
+}
+
+#postmatch-screen .pm-score-nums {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.6vw, 2.35rem);
+    color: var(--accent-gold);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#postmatch-screen .pm-ft-tag,
+#postmatch-screen .pm-pen-tag {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-top: 6px;
+}
+
+#postmatch-screen .pm-scorers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+#postmatch-screen .pm-gol-chip {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 204, 0, 0.45);
+    background: rgba(255, 204, 0, 0.14);
+    color: #ffe885;
+}
+
+/* Tabs grandes y legibles */
+#postmatch-screen .pm-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: var(--sp-4);
+    background: rgba(5, 12, 26, 0.8);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+}
+
+#postmatch-screen .pm-tabs button {
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+#postmatch-screen .pm-tabs button.on {
+    background: linear-gradient(180deg, #1d6fe8 0%, #1452b4 100%);
+    border-color: rgba(138, 202, 255, 0.65);
+    color: #fff;
+}
+
+/* Cuerpo 2 columnas en PC, 1 columna en móvil */
+#postmatch-screen .pm-body {
+    max-height: none;
+    overflow: visible;
+    margin-bottom: var(--sp-4);
+}
+
+.pm-resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+    align-items: start;
+}
+
+.pm-resumen-col,
+.pm-resumen-single {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-width: 0;
+}
+
+/* Tarjetas internas limpias y legibles */
+#postmatch-screen .pm-mvp-card,
+#postmatch-screen .pm-news-card,
+#postmatch-screen .pm-liga-box,
+#postmatch-screen .pm-mini-stats,
+#postmatch-screen .pm-stats-full,
+#postmatch-screen .pm-ratings-group {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: rgba(8, 19, 38, 0.78);
+    padding: var(--sp-4);
+    margin: 0;
+}
+
+#postmatch-screen .pm-mvp-head,
+#postmatch-screen .pm-sec-title {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--accent-gold);
+    margin-bottom: 10px;
+}
+
+#postmatch-screen .pm-mvp-info b {
+    font-family: var(--font-ui);
+    font-size: calc(1.02rem * var(--ui-scale));
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+#postmatch-screen .pm-mvp-info small {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 700;
+    color: var(--accent-cyan);
+    margin: 2px 0 4px;
+}
+
+#postmatch-screen .pm-mvp-info p,
+#postmatch-screen .pm-news-lead,
+#postmatch-screen .pm-player-sub {
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+#postmatch-screen .pm-news-title {
+    font-family: var(--font-ui);
+    font-size: calc(1rem * var(--ui-scale));
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--text-primary);
+    margin: 6px 0;
+}
+
+/* ---------- 3. Barras Comparativas Visuales (Etapa 14) ---------- */
+.pm-mini-stats-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+}
+
+.pm-mini-stats-head span:first-child { color: var(--accent-cyan); }
+.pm-mini-stats-head span:last-child { color: #ff8f96; }
+
+#postmatch-screen .pm-stat-row {
+    padding: 7px 0;
+}
+
+#postmatch-screen .pm-stat-vals {
+    display: grid;
+    grid-template-columns: minmax(64px, auto) 1fr minmax(64px, auto);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+}
+
+#postmatch-screen .pm-stat-vals span {
+    text-align: center;
+    font-size: var(--fs-micro);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+#postmatch-screen .pm-stat-vals b.l {
+    text-align: left;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+#postmatch-screen .pm-stat-vals b.r {
+    text-align: right;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+#postmatch-screen .pm-stat-vals b.l.lead {
+    color: var(--accent-gold);
+    font-weight: 800;
+}
+
+#postmatch-screen .pm-stat-vals b.r.lead {
+    color: #ff8f96;
+    font-weight: 800;
+}
+
+#postmatch-screen .pm-stat-bar {
+    display: flex;
+    gap: 3px;
+    height: 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(4, 10, 22, 0.9);
+    overflow: hidden;
+    border: 0;
+}
+
+#postmatch-screen .pm-stat-bar i.l {
+    background: linear-gradient(90deg, #1b5ec9, #58b4ff);
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+#postmatch-screen .pm-stat-bar i.l.lead {
+    background: linear-gradient(90deg, #e0a800, #ffd83b);
+}
+
+#postmatch-screen .pm-stat-bar i.r {
+    background: linear-gradient(90deg, #ff5c66, #b82e39);
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+/* ---------- 4. Conferencia de Prensa como Escena Visual (Etapa 16) ---------- */
+#postmatch-screen .pm-conf-scene {
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 204, 0, 0.45);
+    background:
+        radial-gradient(circle at 85% 0%, rgba(255, 204, 0, 0.12) 0%, transparent 55%),
+        linear-gradient(165deg, rgba(20, 42, 79, 0.94) 0%, rgba(9, 20, 40, 0.98) 100%);
+    padding: var(--sp-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+}
+
+.pm-conf-stage {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.pm-conf-persona {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pm-conf-persona b {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--fs-body);
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.pm-conf-persona small,
+.pm-conf-press small {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    color: var(--text-muted);
+}
+
+.pm-conf-press {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.pm-conf-bubble {
+    position: relative;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: rgba(5, 12, 26, 0.78);
+    border-left: 3px solid var(--accent-gold);
+}
+
+#postmatch-screen .pm-conf-q,
+#postmatch-screen .pm-conf-a {
+    font-family: var(--font-ui);
+    font-size: var(--fs-body);
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+#postmatch-screen .pm-conf-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#postmatch-screen .pm-conf-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-default);
+    background: rgba(14, 32, 62, 0.9);
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+#postmatch-screen .pm-conf-opt:hover {
+    transform: translateX(3px);
+    border-color: var(--accent-gold);
+    background: var(--bg-card-hover);
+}
+
+.pm-conf-opt-tone {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    color: var(--accent-gold);
+}
+
+.pm-conf-opt-quote {
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--text-primary);
+}
+
+.pm-conf-conseq {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    color: var(--text-muted);
+}
+
+/* Ratings en 2 columnas en PC, Eventos legibles y barra inferior de acciones */
+.pm-ratings-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+}
+
+#postmatch-screen .pm-player-row {
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(5, 12, 26, 0.65);
+}
+
+#postmatch-screen .pm-player-name b {
+    font-family: var(--font-ui);
+    font-size: var(--fs-body);
+    font-weight: 800;
+}
+
+#postmatch-screen .pm-player-nums {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+#postmatch-screen .pm-ev {
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+}
+
+#postmatch-screen .pm-ev-txt b {
+    font-size: var(--fs-body);
+}
+
+#postmatch-screen .pm-ev-txt small {
+    font-size: var(--fs-micro);
+}
+
+#postmatch-screen .pm-streak,
+#postmatch-screen .pm-career-pill,
+#postmatch-screen .pm-liga-cell,
+#postmatch-screen .pm-liga-next,
+#postmatch-screen .pm-trophy-banner {
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+}
+
+#postmatch-screen .pm-quick-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: var(--sp-3);
+}
+
+#postmatch-screen .pm-tool-btn {
+    flex: 1 1 180px;
+    min-height: 42px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-default);
+    background: rgba(14, 32, 62, 0.85);
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    font-weight: 700;
+}
+
+#postmatch-screen .pm-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#postmatch-screen .pm-actions .action-btn {
+    margin-top: 0;
+}
+
+@media (max-width: 899px) {
+    .pm-resumen-grid,
+    .pm-ratings-cols {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    #postmatch-screen .pm-card {
+        padding: 14px 12px;
+    }
+
+    #postmatch-screen .pm-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #postmatch-screen .pm-scoreboard {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    #postmatch-screen .pm-score-center {
+        order: -1;
+    }
+
+    #postmatch-screen .pm-stat-vals {
+        grid-template-columns: minmax(38px, auto) minmax(0, 1fr) minmax(38px, auto);
+        gap: 6px;
+    }
+
+    #postmatch-screen .pm-mvp-main {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+    }
+
+    #postmatch-screen .pm-career-strip,
+    #postmatch-screen .pm-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .pm-conf-press {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 400px) {
+    #postmatch-screen .pm-liga-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pm-mini-stats-head {
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+    }
+}

@@ -1,3 +1,10 @@
 # Railway: instalar con "npm install" (tolera un package-lock desactualizado) en vez de "npm ci".
 [phases.install]
 cmds = ["npm install --no-audit --no-fund"]
+
+# Siempre generar dist/ (JS y CSS con hash) para que los clientes nunca mezclen versiones.
+[phases.build]
+cmds = ["npm run build"]
+
+[start]
+cmd = "node server.js"

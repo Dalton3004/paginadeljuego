@@ -54,6 +54,9 @@ Object.assign(Game.prototype, {
         if (!btn) return;
         const st = CarreraStore.leer();
         btn.classList.toggle('has-news', (st.noticiasSinLeer || 0) > 0);
+        if (this.menuVisible && typeof this._renderMenuDashboard === 'function') {
+            this._renderMenuDashboard();
+        }
     },
 
     _abrirPantallaNoticias(origen = 'menu') {
@@ -143,33 +146,69 @@ Object.assign(Game.prototype, {
         });
 
         let h = `
-            <div class="sc-filter" style="justify-content:center;margin-bottom:10px">
+            <div class="sc-filter nw-filter-bar">
                 <button type="button" class="sc-chip ${this._noticiasFiltro === 'todas' ? 'on' : ''}" data-nw-filtro="todas">TODAS (${todas.length})</button>
-                <button type="button" class="sc-chip ${this._noticiasFiltro === 'destacadas' ? 'on' : ''}" data-nw-filtro="destacadas">PORTADA</button>
-                <button type="button" class="sc-chip ${this._noticiasFiltro === 'prensa' ? 'on' : ''}" data-nw-filtro="prensa">CONFERENCIAS</button>
+                <button type="button" class="sc-chip ${this._noticiasFiltro === 'destacadas' ? 'on' : ''}" data-nw-filtro="destacadas">★ PORTADA</button>
+                <button type="button" class="sc-chip ${this._noticiasFiltro === 'prensa' ? 'on' : ''}" data-nw-filtro="prensa">🎙 CONFERENCIAS</button>
             </div>
         `;
 
         if (!filtradas.length) {
-            h += `<div class="pm-empty">Todavía no hay crónicas en esta sección. ¡Jugá partidos en Liga, Copa o Amistoso para salir en el diario!</div>`;
+            h += `<div class="ui-empty-state"><b>Todavía no hay crónicas en esta sección</b><span>Jugá partidos en Liga, Copa, Online o Amistoso para generar titulares reales en el Diario Chaquito.</span></div>`;
             return h;
         }
 
-        h += '<div class="nw-feed">';
-        for (const n of filtradas) {
-            const fecha = n.cuando ? new Date(n.cuando).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '';
-            h += `
-                <article class="nw-item ${n.destacada ? 'featured' : ''} ${n.categoria === 'conferencia' ? 'press' : ''}">
-                    <div class="nw-item-head">
-                        <span class="nw-tag">${escNot(n.etiqueta || 'FÚTBOL 8')}</span>
-                        <span class="nw-ctx">${escNot(n.contexto || '')}${fecha ? ' · ' + escNot(fecha) : ''}</span>
+        const renderMetaNoticia = (n) => {
+            const fecha = n.cuando
+                ? new Date(n.cuando).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) +
+                  ' · ' +
+                  new Date(n.cuando).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+                : '';
+            const eq = n.clubId || n.miEquipoId ? this._equipo(n.clubId || n.miEquipoId) : null;
+            const ico = n.categoria === 'conferencia' ? '🎙' : n.destacada ? '🏆' : '⚽';
+            const badgeClub = eq
+                ? `<img class="nw-club-ico" src="${escNot(this._badgeURL(eq))}" alt="${escNot(eq.corto || '')}">`
+                : `<span class="nw-cat-ico" aria-hidden="true">${ico}</span>`;
+            return { fecha, badgeClub, eqNombre: eq ? eq.corto || eq.nombre : '' };
+        };
+
+        const [principal, ...secundarias] = filtradas;
+        const m0 = renderMetaNoticia(principal);
+        h += `
+            <article class="nw-hero-card ${principal.categoria === 'conferencia' ? 'press' : ''}">
+                <div class="nw-item-head">
+                    <div class="nw-head-left">
+                        ${m0.badgeClub}
+                        <span class="ui-badge gold">${escNot(principal.etiqueta || 'PORTADA')}</span>
+                        ${m0.eqNombre ? `<span class="ui-badge muted">${escNot(m0.eqNombre)}</span>` : ''}
                     </div>
-                    <h3 class="nw-headline">${escNot(n.titular)}</h3>
-                    <p class="nw-lead">${escNot(n.bajada)}</p>
-                </article>
-            `;
+                    <span class="nw-ctx">${escNot(principal.contexto || '')}${m0.fecha ? ' · ' + escNot(m0.fecha) : ''}</span>
+                </div>
+                <h3 class="nw-hero-headline">${escNot(principal.titular)}</h3>
+                <p class="nw-hero-lead">${escNot(principal.bajada)}</p>
+            </article>
+        `;
+
+        if (secundarias.length > 0) {
+            h += '<div class="nw-feed nw-secondary-grid">';
+            for (const n of secundarias) {
+                const mn = renderMetaNoticia(n);
+                h += `
+                    <article class="nw-item ${n.destacada ? 'featured' : ''} ${n.categoria === 'conferencia' ? 'press' : ''}">
+                        <div class="nw-item-head">
+                            <div class="nw-head-left">
+                                ${mn.badgeClub}
+                                <span class="ui-badge ${n.destacada ? 'gold' : ''}">${escNot(n.etiqueta || 'FÚTBOL 8')}</span>
+                            </div>
+                            <span class="nw-ctx">${escNot(n.contexto || '')}${mn.fecha ? ' · ' + escNot(mn.fecha) : ''}</span>
+                        </div>
+                        <h3 class="nw-headline">${escNot(n.titular)}</h3>
+                        <p class="nw-lead">${escNot(n.bajada)}</p>
+                    </article>
+                `;
+            }
+            h += '</div>';
         }
-        h += '</div>';
         return h;
     },
 

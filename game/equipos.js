@@ -1,5 +1,6 @@
 import { Game } from '../game.js';
 import { CarreraStore } from '../career/store.js';
+import { EquipoFavoritoStore } from '../career/favorito_perfil.js';
 import { CLIMAS_ORDEN, CLIMAS_CATALOGO } from './clima.js';
 import { obtenerKitAlternativo } from '../assets/kits_alternativos.js';
 const DIFICULTAD_ORDEN = ['facil', 'normal', 'dificil'];
@@ -29,6 +30,7 @@ Object.assign(Game.prototype, {
             if (sel) sel.hidden = true;
             this._playSoundtrack();
             this._initMatch();
+            if (typeof this._prepararFocoPartido === 'function') this._prepararFocoPartido();
         };
         if (typeof this._ensureMatchAssets === 'function') this._ensureMatchAssets(go);
         else go();
@@ -127,22 +129,70 @@ Object.assign(Game.prototype, {
         }
     },
 
+    _renderStepperSeleccion(step, esTorneo, esOnline) {
+        const stepper = document.getElementById('ts-stepper');
+        if (!stepper) return;
+        const pasos = esOnline
+            ? [{ n: 1, key: 1, txt: 'Tu Club' }, { n: 2, key: 99, txt: 'Sala Online' }]
+            : esTorneo
+            ? [{ n: 1, key: 1, txt: 'Tu Club' }, { n: 2, key: 3, txt: 'Dificultad' }, { n: 3, key: 4, txt: 'Táctica' }]
+            : [{ n: 1, key: 1, txt: 'Tu Club' }, { n: 2, key: 2, txt: 'Rival' }, { n: 3, key: 3, txt: 'Dificultad' }, { n: 4, key: 4, txt: 'Táctica' }];
+        stepper.innerHTML = pasos
+            .map((p) => {
+                const cls = step === p.key ? 'active' : step > p.key ? 'done' : '';
+                const marca = step > p.key ? '✓' : String(p.n);
+                return `<span class="ts-step-pill ${cls}"><span class="step-num">${marca}</span><span>${p.txt}</span></span>`;
+            })
+            .join('');
+    },
+
+    _renderMatchupPreview(step, mine, rival, esTorneo) {
+        const box = document.getElementById('ts-matchup');
+        if (!box) return;
+        if (step <= 1 || !mine) {
+            box.hidden = true;
+            box.innerHTML = '';
+            return;
+        }
+        const escFn = (s) => (typeof window !== 'undefined' && window.esc ? window.esc(s) : String(s || '').replace(/</g, '&lt;'));
+        const chipMio = `<span class="ts-matchup-chip"><img src="${this._badgeURL(mine)}" alt=""><span>${escFn(mine.nombre)}</span></span>`;
+        let chipOtro = '';
+        if (esTorneo) {
+            const eti = this.modoSeleccion === 'liga' ? '🏆 Temporada Liga Chaquito' : '🥇 Cuadro Copa Chaquito';
+            chipOtro = `<span class="ui-badge gold">${eti}</span>`;
+        } else if (step >= 3 && rival) {
+            chipOtro = `<span class="ts-matchup-vs">VS</span><span class="ts-matchup-chip"><img src="${this._badgeURL(rival)}" alt=""><span>${escFn(rival.nombre)}</span></span>`;
+        } else {
+            chipOtro = `<span class="ts-matchup-vs">VS</span><span class="ui-badge muted">Elegí al rival abajo</span>`;
+        }
+        const diffTag = step >= 4 && this.seleccion.dificultad && DIFICULTADES[this.seleccion.dificultad]
+            ? `<span class="ui-badge">${escFn(DIFICULTADES[this.seleccion.dificultad].nombre)}</span>`
+            : '';
+        box.hidden = false;
+        box.innerHTML = `<div class="ts-matchup-teams">${chipMio}${chipOtro}</div>${diffTag}`;
+    },
+
     _renderTeamSelect() {
-        const step = this.modoSeleccion === 'online' ? 1 : (this._teamStep || 1);
+        const esOnline = this.modoSeleccion === 'online';
+        const step = esOnline ? 1 : (this._teamStep || 1);
         const esTorneo = this.modoSeleccion === 'liga' || this.modoSeleccion === 'copa';
         const grid = document.getElementById('ts-grid');
         const title = document.getElementById('ts-title');
         const sub = document.getElementById('ts-sub');
         const mine = this._equipo(this.seleccion.local);
+        const rival = this._equipo(this.seleccion.rival);
+        const favId = EquipoFavoritoStore.obtener();
         this._actualizarControlesAmbienteSeleccion();
+        this._renderStepperSeleccion(step, esTorneo, esOnline);
+        this._renderMatchupPreview(step, mine, rival, esTorneo);
         grid.innerHTML = '';
         grid.classList.toggle('diff-grid', step >= 3);
         const rndBtn = document.getElementById('ts-random');
         if (rndBtn) rndBtn.hidden = step >= 3;
         if (step === 4) {
             title.textContent = 'ELEGÍ TU TÁCTICA';
-            sub.textContent = (mine ? mine.nombre : '') + ' · ¿Cómo querés que juegue tu equipo?';
-            document.getElementById('ts-back').textContent = 'CAMBIAR DIFICULTAD';
+            sub.textContent = (mine ? mine.nombre : '') + ' · Definí el parado inicial en cancha.';
+            document.getElementById('ts-back').textContent = '← CAMBIAR DIFICULTAD';
             TACTICA_ORDEN.forEach((id, i) => {
                 const t = TACTICAS[id];
                 const b = document.createElement('button');
@@ -158,14 +208,13 @@ Object.assign(Game.prototype, {
             return;
         }
         if (step === 3) {
-            const rival = this._equipo(this.seleccion.rival);
             title.textContent = 'ELEGÍ LA DIFICULTAD';
             sub.textContent = this.modoSeleccion === 'liga'
-                ? (mine ? mine.nombre : '') + ' · ¿Qué tan buenos son tus rivales en la liga?'
+                ? (mine ? mine.nombre : '') + ' · Nivel de exigencia de los rivales en toda la temporada.'
                 : this.modoSeleccion === 'copa'
-                ? (mine ? mine.nombre : '') + ' · ¿Qué nivel tendrán tus cruces en la Copa Chaquito?'
-                : (mine ? mine.nombre : '') + ' vs ' + (rival ? rival.nombre : '') + ' · ¿Qué tan bueno es el rival?';
-            document.getElementById('ts-back').textContent = esTorneo ? 'CAMBIAR MI EQUIPO' : 'CAMBIAR RIVAL';
+                ? (mine ? mine.nombre : '') + ' · Nivel de exigencia en las llaves de la Copa Chaquito.'
+                : (mine ? mine.nombre : '') + ' vs ' + (rival ? rival.nombre : '') + ' · Nivel de la IA rival.';
+            document.getElementById('ts-back').textContent = esTorneo ? '← CAMBIAR MI EQUIPO' : '← CAMBIAR RIVAL';
             DIFICULTAD_ORDEN.forEach((id, i) => {
                 const d = DIFICULTADES[id];
                 const b = document.createElement('button');
@@ -184,19 +233,19 @@ Object.assign(Game.prototype, {
         }
         if (step === 1) {
             title.textContent = 'ELEGÍ TU EQUIPO';
-            sub.textContent = this.modoSeleccion === 'online'
-                ? 'En línea. Después te quedás esperando a que aparezca un rival.'
+            sub.textContent = esOnline
+                ? 'Partido 1 vs 1 en línea · Elegí tu club para entrar a la sala.'
                 : this.modoSeleccion === 'liga'
-                    ? 'Liga offline. Jugás solo tus partidos y el resto se simula.'
+                    ? 'Liga Chaquito · Jugás tus fechas y el resto del campeonato se simula.'
                     : this.modoSeleccion === 'copa'
-                        ? 'Copa Chaquito. Eliminación directa hasta la Gran Final.'
-                        : (step === 1 ? 'Primero el tuyo. Después elegís al rival.' : 'El rival juega con este equipo.');
+                        ? 'Copa Chaquito · Eliminación directa y penales rumbo a la Gran Final.'
+                        : 'Paso 1 · Elegí tu club y después seleccioná al rival.';
         } else {
             title.textContent = 'ELEGÍ TU RIVAL';
-            sub.textContent = 'Jugás con ' + (mine ? mine.nombre : '') + ' · ¿Contra quién?';
+            sub.textContent = 'Jugás con ' + (mine ? mine.nombre : '') + ' · Elegí contra quién enfrentar.';
         }
-        document.getElementById('ts-random').textContent = step === 1 ? 'EQUIPO AL AZAR' : 'RIVAL AL AZAR';
-        document.getElementById('ts-back').textContent = step === 1 ? 'VOLVER AL MENÚ' : 'CAMBIAR MI EQUIPO';
+        document.getElementById('ts-random').textContent = step === 1 ? '🎲 EQUIPO AL AZAR' : '🎲 RIVAL AL AZAR';
+        document.getElementById('ts-back').textContent = step === 1 ? '← VOLVER AL MENÚ' : '← CAMBIAR MI EQUIPO';
         for (const team of EQUIPOS) {
             if (step === 2 && mine && team.id === mine.id) continue;
             const b = document.createElement('button');
@@ -209,11 +258,16 @@ Object.assign(Game.prototype, {
             b.setAttribute('aria-label', team.nombre);
             const similar = step === 2 && mine && this._equiposParecidos(mine, team);
             const esClasicoRival = step === 2 && mine && CarreraStore.rivalidadEntre(mine.id, team.id).esClasico;
+            const esFav = step === 1 && favId && team.id === favId;
+            const nEst = Math.max(1, Math.min(5, Math.round(team.estrellas || 3)));
+            const estrellasTxt = '★'.repeat(nEst) + '☆'.repeat(5 - nEst);
             if (step === 1 && team.id === this.seleccion.local) b.classList.add('current');
             b.innerHTML = '<span class="ts-bar"></span>'
                 + '<span class="ts-art"><canvas width="96" height="150" class="ts-sprite"></canvas>'
                 + '<img class="ts-badge" alt="" src="' + this._badgeURL(team) + '"></span>'
                 + '<span class="ts-name">' + team.nombre + '</span>'
+                + '<span class="ts-meta-row"><span class="ts-siglas">' + (team.siglas || '') + '</span><span class="ts-stars" aria-label="' + nEst + ' estrellas">' + estrellasTxt + '</span></span>'
+                + (esFav ? '<span class="ts-fav-pill">★ TU CLUB</span>' : '')
                 + (esClasicoRival ? '<span class="ts-clasico-pill">🔥 CLÁSICO</span>' : '')
                 + (similar ? '<span class="ts-warn">COLORES PARECIDOS</span>' : '');
             this._teamSprite(team, b.querySelector('canvas'));
@@ -380,6 +434,7 @@ Object.assign(Game.prototype, {
         const dialog = document.getElementById('menu-dialog');
         if (dialog) dialog.classList.remove('open');
         if (typeof this._actualizarIndicadorNoticias === 'function') this._actualizarIndicadorNoticias();
+        if (typeof this._renderMenuDashboard === 'function') this._renderMenuDashboard();
         this._updateMatchMusic();
     },
 });

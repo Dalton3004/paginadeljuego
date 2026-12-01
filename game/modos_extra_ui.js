@@ -130,38 +130,39 @@ Object.assign(Game.prototype, {
             const prog = DesafiosStore.progresoDe(d.id);
             const eqL = this._equipo(d.equipoSugerido);
             const eqR = this._equipo(d.rivalSugerido);
-            const medColor =
+            const medCls =
                 prog.mejorMedalla === 'ORO'
-                    ? '#ffcc00'
+                    ? 'gold'
                     : prog.mejorMedalla === 'PLATA'
-                    ? '#dce8f7'
+                    ? ''
                     : prog.mejorMedalla === 'BRONCE'
-                    ? '#e29856'
-                    : '#7b8ba5';
+                    ? 'muted'
+                    : 'muted';
             return `
-                <div class="nw-rep-card" style="margin-bottom:8px;border-color:${prog.completado ? '#48e078' : '#26477a'}">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                        <b style="color:#ffcc00;font-size:11px">${d.icono} ${escEx(d.nombre)}</b>
-                        <span style="font-size:9px;color:${medColor}">★ ${escEx(prog.mejorMedalla)} · RÉCORD: ${prog.mejorPuntaje} PTS</span>
+                <article class="ex-mode-card ex-challenge-card ${prog.completado ? 'done' : ''}">
+                    <div class="ex-card-head">
+                        <b class="ex-card-title">${d.icono} ${escEx(d.nombre)}</b>
+                        <span class="ui-badge ${medCls}">★ ${escEx(prog.mejorMedalla)} · ${prog.mejorPuntaje} PTS</span>
                     </div>
-                    <p class="lg-mini" style="margin:5px 0">${escEx(d.objetivo)}</p>
-                    <div style="font-size:8.5px;color:#9ecbff;line-height:1.5;margin-bottom:6px">
-                        <div>⏱ <b>Tiempo:</b> ${d.tiempo}s · <b>Cruce:</b> ${escEx(eqL ? eqL.corto : d.equipoSugerido)} vs ${escEx(eqR ? eqR.corto : d.rivalSugerido)}</div>
+                    <p class="ex-card-lead">${escEx(d.objetivo)}</p>
+                    <div class="ex-card-meta">
+                        <div>⏱ <b>Tiempo:</b> ${d.tiempo}s · <b>Duelo:</b> ${escEx(eqL ? eqL.corto : d.equipoSugerido)} vs ${escEx(eqR ? eqR.corto : d.rivalSugerido)}</div>
                         <div>✓ <b>Victoria:</b> ${escEx(d.condicionVictoria)}</div>
                         <div>✕ <b>Derrota:</b> ${escEx(d.condicionDerrota)}</div>
                     </div>
-                    <button type="button" class="action-btn" data-ex-desafio="${escEx(d.id)}" style="width:100%">
-                        ${prog.completado ? 'REJUGAR DESAFÍO' : 'JUGAR DESAFÍO'}
+                    <button type="button" class="action-btn" data-ex-desafio="${escEx(d.id)}">
+                        ${prog.completado ? '🔄 REJUGAR DESAFÍO' : '▶ JUGAR DESAFÍO'}
                     </button>
-                </div>
+                </article>
             `;
         }).join('');
 
         return `
-            <p class="lg-mini" style="margin-bottom:8px">
-                Superados: <b style="color:#48e078">${completados}/${total}</b> · No modifica tu Liga ni Copa. Superar 1 desafío desbloquea la celebración <b>🤸 Mortal en el Aire</b>.
-            </p>
-            ${cards}
+            <div class="ex-summary-banner">
+                <span>Superados: <b class="ex-ok">${completados}/${total}</b></span>
+                <span>Independiente de tu Liga y Copa · Superar 1 desafío desbloquea la celebración <b>🤸 Mortal en el Aire</b>.</span>
+            </div>
+            <div class="ex-cards-grid">${cards}</div>
         `;
     },
 
@@ -180,41 +181,41 @@ Object.assign(Game.prototype, {
 
         const presetsHtml = PRESETS_ARCADE.map(
             (p) => `
-                <button type="button" class="pm-tool-btn" data-ex-preset="${escEx(p.id)}" title="${escEx(p.desc)}">
+                <button type="button" class="pm-tool-btn ex-preset-btn" data-ex-preset="${escEx(p.id)}" title="${escEx(p.desc)}">
                     ${escEx(p.nombre)}
                 </button>
             `
         ).join('');
 
         return `
-            <div class="nw-rep-card" style="margin-bottom:8px">
-                <div class="pm-sec-title">MODO EXPERIMENTAL · SEPARADO DE LIGA Y COPA</div>
-                <p class="lg-mini" style="margin:4px 0">Partidos jugados en Arcade: <b>${stArc.partidos}</b> · Victorias: <b>${stArc.victorias}</b> · Goles Arcade: <b>${stArc.golesArcade}</b></p>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${presetsHtml}</div>
+            <div class="nw-rep-card ex-arcade-top">
+                <div class="pm-sec-title">🕹 LABORATORIO ARCADE · REGLAS FESTIVAS</div>
+                <p class="ex-card-lead">Partidos jugados: <b>${stArc.partidos}</b> · Victorias: <b>${stArc.victorias}</b> · Goles Arcade: <b>${stArc.golesArcade}</b></p>
+                <div class="ex-presets-row">${presetsHtml}</div>
             </div>
 
-            <div class="nw-rep-card" style="margin-bottom:8px">
-                <div class="pm-sec-title">CONFIGURAR REGLAS ESPECIALES</div>
-                <div class="mc-squad-grid" style="margin-bottom:8px">
+            <div class="nw-rep-card ex-arcade-lab">
+                <div class="pm-sec-title">CONFIGURAR PARTIDO Y REGLAS LOCAS</div>
+                <div class="mc-squad-grid ex-selects-grid">
                     <div class="mc-player-chip">
-                        <span>TU EQUIPO</span>
-                        <select id="arc-sel-local" style="width:100%;margin-top:4px">${optsLocal}</select>
+                        <label for="arc-sel-local">TU EQUIPO</label>
+                        <select id="arc-sel-local" class="cfg-select">${optsLocal}</select>
                     </div>
                     <div class="mc-player-chip">
-                        <span>RIVAL</span>
-                        <select id="arc-sel-rival" style="width:100%;margin-top:4px">${optsRival}</select>
+                        <label for="arc-sel-rival">RIVAL</label>
+                        <select id="arc-sel-rival" class="cfg-select">${optsRival}</select>
                     </div>
                     <div class="mc-player-chip">
-                        <span>DURACIÓN</span>
-                        <select id="arc-sel-dur" style="width:100%;margin-top:4px">
+                        <label for="arc-sel-dur">DURACIÓN</label>
+                        <select id="arc-sel-dur" class="cfg-select">
                             <option value="45"${r.duracionSeg === 45 ? ' selected' : ''}>45s (Corto)</option>
                             <option value="60"${r.duracionSeg === 60 ? ' selected' : ''}>60s (Ágil)</option>
                             <option value="90"${r.duracionSeg === 90 ? ' selected' : ''}>90s (Completo)</option>
                         </select>
                     </div>
                     <div class="mc-player-chip">
-                        <span>VELOCIDAD</span>
-                        <select id="arc-sel-vel" style="width:100%;margin-top:4px">
+                        <label for="arc-sel-vel">VELOCIDAD</label>
+                        <select id="arc-sel-vel" class="cfg-select">
                             <option value="normal"${r.velocidadJuego === 'normal' ? ' selected' : ''}>Normal</option>
                             <option value="turbo"${r.velocidadJuego === 'turbo' ? ' selected' : ''}>Turbo (+18%)</option>
                             <option value="relampago"${r.velocidadJuego === 'relampago' ? ' selected' : ''}>Relámpago (+32%)</option>
@@ -222,24 +223,24 @@ Object.assign(Game.prototype, {
                     </div>
                 </div>
 
-                <div class="mc-player-chip" style="margin-bottom:8px">
-                    <span>VALOR ESPECIAL DE GOLES</span>
-                    <select id="arc-sel-esp" style="width:100%;margin-top:4px">
+                <div class="mc-player-chip ex-full-field">
+                    <label for="arc-sel-esp">VALOR ESPECIAL DE GOLES</label>
+                    <select id="arc-sel-esp" class="cfg-select">
                         <option value="normal"${r.golesEspeciales === 'normal' ? ' selected' : ''}>Clásico (1 gol)</option>
                         <option value="larga_distancia"${r.golesEspeciales === 'larga_distancia' ? ' selected' : ''}>Bombazo desde lejos vale +1 extra</option>
                         <option value="gol_de_oro"${r.golesEspeciales === 'gol_de_oro' ? ' selected' : ''}>⚡ Gol de Oro (el primero gana)</option>
                     </select>
                 </div>
 
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;font-size:9px">
-                    <label class="cfg-check"><input type="checkbox" id="arc-chk-ball" ${r.pelotaRapida ? 'checked' : ''}> ☄ Pelota más rápida</label>
-                    <label class="cfg-check"><input type="checkbox" id="arc-chk-x2" ${r.golDoble ? 'checked' : ''}> 2X Gol doble permanente</label>
-                    <label class="cfg-check"><input type="checkbox" id="arc-chk-furia" ${r.modoFuria ? 'checked' : ''}> 🔥 Modo Furia (sin fatiga)</label>
-                    <label class="cfg-check"><input type="checkbox" id="arc-chk-ev" ${r.eventosTemporales ? 'checked' : ''}> 🎲 Eventos temporales en vivo</label>
+                <div class="ex-toggles-grid">
+                    <label class="cfg-check ex-toggle-pill"><input type="checkbox" id="arc-chk-ball" ${r.pelotaRapida ? 'checked' : ''}> <span>☄ Pelota más rápida</span></label>
+                    <label class="cfg-check ex-toggle-pill"><input type="checkbox" id="arc-chk-x2" ${r.golDoble ? 'checked' : ''}> <span>2X Gol doble permanente</span></label>
+                    <label class="cfg-check ex-toggle-pill"><input type="checkbox" id="arc-chk-furia" ${r.modoFuria ? 'checked' : ''}> <span>🔥 Modo Furia (sin fatiga)</span></label>
+                    <label class="cfg-check ex-toggle-pill"><input type="checkbox" id="arc-chk-ev" ${r.eventosTemporales ? 'checked' : ''}> <span>🎲 Eventos temporales en vivo</span></label>
                 </div>
 
-                <p class="lg-mini" style="margin-top:8px;color:#ffcc00">Resumen activo: <b>${escEx(resumirReglasArcade(r))}</b></p>
-                <button type="button" class="action-btn" data-ex-act="iniciar-arcade" style="width:100%;margin-top:6px">🕹 ¡JUGAR CHAQUITO ARCADE!</button>
+                <div class="ex-active-rules">Resumen activo: <b>${escEx(resumirReglasArcade(r))}</b></div>
+                <button type="button" class="action-btn" data-ex-act="iniciar-arcade">🕹 ¡JUGAR CHAQUITO ARCADE!</button>
             </div>
         `;
     },
@@ -258,37 +259,38 @@ Object.assign(Game.prototype, {
                 const comp = stH.completados[cap.id];
                 const habilitado = cap.orden <= stH.capituloActual;
                 const eqRiv = this._equipo(cap.rivalId);
+                const badgeCls = comp && comp.superado ? 'green' : habilitado ? 'gold' : 'muted';
                 const estadoTxt = comp && comp.superado
                     ? `✓ SUPERADO ${comp.estrellaExtra ? '★★' : '★'} (${escEx(comp.marcador || '')})`
                     : habilitado
                     ? '▶ DISPONIBLE'
                     : '🔒 BLOQUEADO';
                 return `
-                    <div class="nw-rep-card" style="margin-bottom:8px;opacity:${habilitado ? '1' : '0.62'};border-color:${comp && comp.superado ? '#48e078' : habilitado ? '#ffcc00' : '#26477a'}">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                            <b style="color:#ffcc00;font-size:10.5px">${escEx(cap.titulo)}</b>
-                            <span style="font-size:8.5px;color:${comp && comp.superado ? '#48e078' : '#ffe580'}">${estadoTxt}</span>
+                    <article class="ex-mode-card ex-story-card ${comp && comp.superado ? 'done' : habilitado ? 'active' : 'locked'}">
+                        <div class="ex-card-head">
+                            <b class="ex-card-title">${escEx(cap.titulo)}</b>
+                            <span class="ui-badge ${badgeCls}">${estadoTxt}</span>
                         </div>
-                        <p class="lg-mini" style="margin:5px 0">${escEx(cap.relato)}</p>
-                        <div style="font-size:8.5px;color:#9ecbff;line-height:1.5;margin-bottom:6px">
+                        <p class="ex-card-lead">${escEx(cap.relato)}</p>
+                        <div class="ex-card-meta">
                             <div>🆚 <b>Rival:</b> ${escEx(eqRiv ? eqRiv.nombre : cap.rivalId)} · <b>Clima:</b> ${escEx(cap.clima.toUpperCase())}</div>
                             <div>🎯 <b>Objetivo:</b> ${escEx(cap.objetivo)}</div>
                             <div>★ <b>Estrella extra:</b> ${escEx(cap.objetivoExtra)} · <b>Recompensa:</b> ${escEx(cap.recompensa.descripcion)}</div>
                         </div>
                         ${
                             habilitado
-                                ? `<button type="button" class="action-btn" data-ex-historia="${escEx(cap.id)}" style="width:100%">${comp && comp.superado ? 'REJUGAR CAPÍTULO' : 'JUGAR CAPÍTULO'}</button>`
+                                ? `<button type="button" class="action-btn" data-ex-historia="${escEx(cap.id)}">${comp && comp.superado ? '🔄 REJUGAR CAPÍTULO' : '▶ JUGAR CAPÍTULO'}</button>`
                                 : ''
                         }
-                    </div>
+                    </article>
                 `;
             })
             .join('');
 
         return `
-            <div class="nw-club-picker" style="margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div class="nw-club-picker ex-story-toolbar">
                 <label for="hist-club-sel">CLUB PROTAGONISTA:</label>
-                <select id="hist-club-sel">${optsClub}</select>
+                <select id="hist-club-sel" class="cfg-select">${optsClub}</select>
                 <button type="button" class="pm-tool-btn" data-ex-act="reiniciar-historia">REINICIAR CAMPAÑA</button>
             </div>
             ${

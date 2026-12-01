@@ -8,15 +8,20 @@
     <link rel="icon" type="image/png" href="/assets/icon-192.png">
     <link rel="apple-touch-icon" href="/assets/icon-192.png">
     <title>Liga Chaquito F8</title>
+    <link rel="stylesheet" href="/css/tokens.css">
     <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/components.css">
     <link rel="stylesheet" href="/css/screens.css">
     <link rel="stylesheet" href="/css/menu-actores.css">
     <link rel="stylesheet" href="/css/social.css">
+    <link rel="stylesheet" href="/css/menu.css">
+    <link rel="stylesheet" href="/css/postmatch.css">
+    <link rel="stylesheet" href="/css/universe.css">
 </head>
 <body>
     <h1>LIGA CHAQUITO F8</h1>
     <div id="game-container">
-        <canvas id="gameCanvas" width="480" height="640"></canvas>
+        <canvas id="gameCanvas" width="480" height="640" tabindex="-1" aria-label="Campo de juego"></canvas>
         <div id="loading-screen">
             <div style="font-size: 1.1rem; color: #ffcc00;">CARGANDO ASSETS...</div>
             <div id="loading-bar-container">
@@ -48,60 +53,356 @@
     </div>
 
     <section id="main-menu" aria-label="Menú principal">
-        <div id="menu-art">
-            <img class="menu-actor" id="menu-ball-yellow" src="assets/opt/menu_ball_yellow.webp" alt="" aria-hidden="true">
-            <img class="menu-actor" id="menu-char-left" src="assets/opt/menu_char_left.webp" alt="" aria-hidden="true">
-            <img class="menu-actor" id="menu-ball-mini" src="assets/opt/menu_ball_mini.webp" alt="" aria-hidden="true">
-            <img class="menu-actor" id="menu-char-right" src="assets/opt/menu_char_right.webp" alt="" aria-hidden="true">
+        <div id="menu-art" aria-hidden="true">
+            <img class="menu-actor" id="menu-ball-yellow" src="assets/opt/menu_ball_yellow.webp" alt="">
+            <img class="menu-actor" id="menu-char-left" src="assets/opt/menu_char_left.webp" alt="">
+            <img class="menu-actor" id="menu-ball-mini" src="assets/opt/menu_ball_mini.webp" alt="">
+            <img class="menu-actor" id="menu-char-right" src="assets/opt/menu_char_right.webp" alt="">
+        </div>
 
-            <button class="menu-hit" id="rank-hit" aria-label="Rangos de jugadores" title="Rangos de jugadores"></button>
-            <button class="menu-hit" id="play-hit" aria-label="Jugar" title="Jugar"></button>
-            <button class="menu-hit" id="settings-hit" aria-label="Configuración" title="Configuración"></button>
-            <button type="button" class="menu-hit" id="news-hit" aria-label="Diario Chaquito: noticias, reputación y rivalidades" title="Diario Chaquito"><span>📰 DIARIO</span></button>
-            <button type="button" class="menu-hit" id="hub-hit" aria-label="Central Chaquito: acceso rápido a Liga, Copa, Mi Club, Perfil, Arcade y Ajustes" title="Central Chaquito"><span>☰ CENTRAL</span></button>
-            <button type="button" class="menu-hit" id="social-hit" aria-label="Social: ranking, perfil, amigos y partidos" title="Social"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffcc00" d="M4 2h3v1h1v3H7v1H4V6H3V3h1zM10 3h2v1h1v2h-1v1h-2V6H9V4h1zM2 9h7v1h1v4H1v-4h1zM11 9h3v1h1v3h-4z"/></svg><span>SOCIAL</span></button>
+        <div class="menu-shell">
+            <header class="menu-topbar">
+                <div class="menu-brand">
+                    <img class="menu-brand-crest" src="assets/icon-192.png" alt="Escudo Liga Chaquito F8">
+                    <div class="menu-brand-copy">
+                        <div class="menu-brand-title-row">
+                            <span class="menu-brand-title">LIGA CHAQUITO F8</span>
+                            <span id="menu-club-pill" class="ui-badge gold" hidden></span>
+                        </div>
+                        <span class="menu-brand-sub">Fútbol 8 Arcade · Temporadas, Copas y Online 1v1</span>
+                    </div>
+                </div>
+                <div class="menu-top-actions" role="toolbar" aria-label="Accesos rápidos de cuenta y sistema">
+                    <button type="button" class="menu-util-btn" id="social-hit" aria-label="Perfil, amigos y actividad" title="Perfil y Social">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffcc00" d="M4 2h3v1h1v3H7v1H4V6H3V3h1zM10 3h2v1h1v2h-1v1h-2V6H9V4h1zM2 9h7v1h1v4H1v-4h1zM11 9h3v1h1v3h-4z"/></svg>
+                        <span id="social-user-label">PERFIL</span>
+                    </button>
+                    <button type="button" class="menu-util-btn" id="rank-hit" aria-label="Ranking de jugadores" title="Ranking">
+                        <span aria-hidden="true">📊</span><span>RANKING</span>
+                    </button>
+                    <button type="button" class="menu-util-btn" id="news-hit" aria-label="Diario Chaquito: noticias, reputación y rivalidades" title="Diario Chaquito">
+                        <span aria-hidden="true">📰</span><span>DIARIO</span>
+                        <span id="news-unread-pill" class="menu-unread-pill" hidden>0</span>
+                    </button>
+                    <button type="button" class="menu-util-btn" id="hub-hit" aria-label="Central Chaquito: mapa completo de secciones" title="Central Chaquito">
+                        <span aria-hidden="true">☰</span><span>CENTRAL</span>
+                    </button>
+                    <button type="button" class="menu-util-btn" id="settings-hit" aria-label="Configuración de audio, controles y accesibilidad" title="Ajustes">
+                        <span aria-hidden="true">⚙</span><span>AJUSTES</span>
+                    </button>
+                </div>
+            </header>
+
             <p id="estado-red" aria-live="polite"></p>
-            <div id="hud-ping" hidden aria-live="polite">PING …</div>
-            <div id="aviso-version" hidden role="alert">
-                <span id="aviso-version-txt">Hay una versión nueva del juego. Recargá para actualizar.</span>
-                <button type="button" id="aviso-version-reload">RECARGAR</button>
-                <button type="button" id="aviso-version-later" class="secondary">DESPUÉS</button>
+
+            <div class="menu-main-grid">
+                <div class="menu-col-nav">
+                    <div class="menu-hero-card">
+                        <span class="menu-hero-kicker">⚽ SALÍ A LA CANCHA</span>
+                        <button type="button" id="play-hit" aria-label="Jugar ahora: elegir modo de juego">
+                            <span>▶ JUGAR AHORA</span>
+                        </button>
+                        <p class="menu-hero-desc">Elegí entre Partido Rápido, Online 1 vs 1, Liga, Copa o modos especiales.</p>
+                        <div class="menu-quick-pair">
+                            <button type="button" class="menu-quick-btn" data-menu-go="solo">⚡ Partido Rápido</button>
+                            <button type="button" class="menu-quick-btn" data-menu-go="online">🌐 Online 1 vs 1</button>
+                        </div>
+                    </div>
+
+                    <!-- Móvil: tarjeta condicional si hay torneo en curso -->
+                    <div id="menu-mobile-next" class="menu-mobile-only" hidden></div>
+
+                    <!-- Móvil: grilla táctil espaciosa -->
+                    <nav class="menu-mob-grid menu-mobile-only" aria-label="Accesos principales móviles">
+                        <button type="button" class="menu-mob-card" data-menu-go="liga">
+                            <span class="menu-mob-card-top">
+                                <span class="menu-mob-ico" aria-hidden="true">🏆</span>
+                                <span class="ui-badge gold" data-mode-badge="liga">13 EQUIPOS</span>
+                            </span>
+                            <span class="menu-mob-title">Liga Chaquito</span>
+                            <span class="menu-mob-sub">Tabla, fixture y objetivos</span>
+                        </button>
+                        <button type="button" class="menu-mob-card" data-menu-go="copa">
+                            <span class="menu-mob-card-top">
+                                <span class="menu-mob-ico" aria-hidden="true">🥇</span>
+                                <span class="ui-badge" data-mode-badge="copa">ELIMINATORIA</span>
+                            </span>
+                            <span class="menu-mob-title">Copa Chaquito</span>
+                            <span class="menu-mob-sub">Mano a mano y penales</span>
+                        </button>
+                        <button type="button" class="menu-mob-card" data-menu-go="mi_club">
+                            <span class="menu-mob-card-top">
+                                <span class="menu-mob-ico" aria-hidden="true">🏛</span>
+                                <span class="ui-badge muted" data-mode-badge="mi_club">PLANTEL</span>
+                            </span>
+                            <span class="menu-mob-title">Mi Club</span>
+                            <span class="menu-mob-sub">Plantel, trofeos y récords</span>
+                        </button>
+                        <button type="button" class="menu-mob-card" data-menu-go="arcade">
+                            <span class="menu-mob-card-top">
+                                <span class="menu-mob-ico" aria-hidden="true">🕹</span>
+                                <span class="ui-badge" data-mode-badge="arcade">ARCADE</span>
+                            </span>
+                            <span class="menu-mob-title">Arcade &amp; Retos</span>
+                            <span class="menu-mob-sub">Reglas locas y desafíos</span>
+                        </button>
+                    </nav>
+
+                    <!-- PC: navegación agrupada limpia -->
+                    <nav class="menu-nav-group menu-pc-only" aria-label="Competiciones oficiales">
+                        <span class="menu-group-label">Competiciones</span>
+                        <div class="menu-nav-list">
+                            <button type="button" class="menu-nav-item" data-menu-go="liga">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">🏆</span>
+                                    <span class="menu-nav-txt"><b>Liga</b><small>Temporada completa</small></span>
+                                </span>
+                                <span class="ui-badge gold" data-mode-badge="liga">13 EQUIPOS</span>
+                            </button>
+                            <button type="button" class="menu-nav-item" data-menu-go="copa">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">🥇</span>
+                                    <span class="menu-nav-txt"><b>Copa</b><small>Eliminación directa</small></span>
+                                </span>
+                                <span class="ui-badge" data-mode-badge="copa">ELIMINATORIA</span>
+                            </button>
+                            <button type="button" class="menu-nav-item" data-menu-go="supercopa">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">⭐</span>
+                                    <span class="menu-nav-txt"><b>Supercopa</b><small>Final de campeones</small></span>
+                                </span>
+                                <span class="ui-badge muted" data-mode-badge="supercopa">CAMPEONES</span>
+                            </button>
+                            <button type="button" class="menu-nav-item" data-menu-go="historia">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">📖</span>
+                                    <span class="menu-nav-txt"><b>Historia</b><small>Camino del Barrio</small></span>
+                                </span>
+                                <span class="ui-badge muted" data-mode-badge="historia">CAMPAÑA</span>
+                            </button>
+                        </div>
+                    </nav>
+
+                    <nav class="menu-nav-group menu-pc-only" aria-label="Modos especiales y universo del club">
+                        <span class="menu-group-label">Modos &amp; Universo</span>
+                        <div class="menu-nav-list">
+                            <button type="button" class="menu-nav-item" data-menu-go="arcade">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">🕹</span>
+                                    <span class="menu-nav-txt"><b>Arcade</b><small>Reglas locas</small></span>
+                                </span>
+                            </button>
+                            <button type="button" class="menu-nav-item" data-menu-go="desafios">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">🎯</span>
+                                    <span class="menu-nav-txt"><b>Desafíos</b><small>Retos y medallas</small></span>
+                                </span>
+                                <span class="ui-badge" data-mode-badge="desafios">0/5</span>
+                            </button>
+                            <button type="button" class="menu-nav-item" data-menu-go="mi_club">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">🏛</span>
+                                    <span class="menu-nav-txt"><b>Mi Club</b><small>Plantel e identidad</small></span>
+                                </span>
+                                <span class="ui-badge muted" data-mode-badge="mi_club">PLANTEL</span>
+                            </button>
+                            <button type="button" class="menu-nav-item" data-menu-go="palmares">
+                                <span class="menu-nav-item-main">
+                                    <span class="menu-nav-ico" aria-hidden="true">🏅</span>
+                                    <span class="menu-nav-txt"><b>Palmarés</b><small>Trofeos y récords</small></span>
+                                </span>
+                                <span class="ui-badge gold" data-mode-badge="palmares">RÉCORDS</span>
+                            </button>
+                        </div>
+                    </nav>
+                </div>
+
+                <!-- PC: Dashboard Vivo (Etapa 10) -->
+                <aside id="menu-dashboard" class="menu-dashboard menu-pc-only" aria-label="Resumen de temporada y noticias"></aside>
             </div>
-            <div id="invitacion-amigo" hidden role="dialog" aria-label="Invitación a partida">
-                <p id="invitacion-amigo-txt">Te invitaron a una sala privada</p>
-                <div class="inv-actions">
-                    <button type="button" id="invitacion-amigo-ok">ACEPTAR</button>
-                    <button type="button" id="invitacion-amigo-no">RECHAZAR</button>
+
+            <footer class="menu-pc-footer menu-pc-only">
+                <span>Controles PC: WASD o Flechas mover · Shift sprint · Espacio tiro · E pase · R pase alto · Q cambiar · F barrer · Esc pausa</span>
+                <span>Liga Chaquito F8 · 13 clubes oficiales</span>
+            </footer>
+        </div>
+
+        <!-- Móvil: barra de navegación inferior fija -->
+        <nav class="menu-bottom-nav menu-mobile-only" aria-label="Navegación inferior">
+            <button type="button" class="menu-bnav-btn active" data-menu-go="jugar">
+                <span class="menu-bnav-ico" aria-hidden="true">⚽</span><span>Modos</span>
+            </button>
+            <button type="button" class="menu-bnav-btn" data-menu-go="noticias">
+                <span class="menu-bnav-ico" aria-hidden="true">📰</span><span>Diario</span>
+            </button>
+            <button type="button" class="menu-bnav-btn" data-menu-go="ranking">
+                <span class="menu-bnav-ico" aria-hidden="true">📊</span><span>Ranking</span>
+            </button>
+            <button type="button" class="menu-bnav-btn" data-menu-go="central">
+                <span class="menu-bnav-ico" aria-hidden="true">☰</span><span>Central</span>
+            </button>
+            <button type="button" class="menu-bnav-btn" data-menu-go="ajustes">
+                <span class="menu-bnav-ico" aria-hidden="true">⚙</span><span>Ajustes</span>
+            </button>
+        </nav>
+    </section>
+
+    <!-- Overlays globales: viven fuera de #main-menu para verse sobre cualquier pantalla. -->
+    <div id="menu-dialog" role="dialog" aria-modal="true"><div class="dialog-card" id="dialog-content"></div></div>
+    <div id="hud-ping" hidden aria-live="polite">PING …</div>
+    <div id="aviso-version" hidden role="alert">
+        <span id="aviso-version-txt">Hay una versión nueva del juego. Recargá para actualizar.</span>
+        <button type="button" id="aviso-version-reload">RECARGAR</button>
+        <button type="button" id="aviso-version-later" class="secondary">DESPUÉS</button>
+    </div>
+    <div id="invitacion-amigo" hidden role="dialog" aria-label="Invitación a partida">
+        <p id="invitacion-amigo-txt">Te invitaron a una sala privada</p>
+        <div class="inv-actions">
+            <button type="button" id="invitacion-amigo-ok">ACEPTAR</button>
+            <button type="button" id="invitacion-amigo-no">RECHAZAR</button>
+        </div>
+    </div>
+
+    <section id="mode-menu" hidden aria-label="Elegir modo de juego">
+        <div class="mm-shell">
+            <header class="mm-header">
+                <div class="mm-header-copy">
+                    <h2 class="mm-title">ELEGÍ MODO DE JUEGO</h2>
+                    <p class="mm-sub">Partidos rápidos, duelos 1 vs 1 en línea o competiciones completas por la gloria del barrio.</p>
+                </div>
+                <button type="button" class="action-btn secondary" id="mode-back-hit" aria-label="Volver al menú principal">← VOLVER AL MENÚ</button>
+            </header>
+
+            <div class="mm-featured-grid" role="group" aria-label="Modos principales">
+                <button type="button" class="mm-card featured" id="mode-solo-hit">
+                    <span class="mm-card-top">
+                        <span class="mm-card-ico" aria-hidden="true">⚽</span>
+                        <span class="ui-badge" data-mode-badge="solo">IA · 3 NIVELES</span>
+                    </span>
+                    <span class="mm-card-body">
+                        <span class="mm-card-title">PARTIDO RÁPIDO</span>
+                        <span class="mm-card-desc">Amistoso contra la IA eligiendo club, rival, clima, camiseta y táctica.</span>
+                    </span>
+                    <span class="mm-card-cta">Jugar amistoso →</span>
+                </button>
+
+                <button type="button" class="mm-card featured" id="mode-online-hit">
+                    <span class="mm-card-top">
+                        <span class="mm-card-ico" aria-hidden="true">🌐</span>
+                        <span class="ui-badge green" data-mode-badge="online">1 VS 1 EN VIVO</span>
+                    </span>
+                    <span class="mm-card-body">
+                        <span class="mm-card-title">ONLINE 1 VS 1</span>
+                        <span class="mm-card-desc">Emparejamiento público por ranking o sala privada con código para jugar con amigos.</span>
+                    </span>
+                    <span class="mm-card-cta">Buscar rival →</span>
+                </button>
+
+                <button type="button" class="mm-card featured" id="mode-league-hit">
+                    <span class="mm-card-top">
+                        <span class="mm-card-ico" aria-hidden="true">🏆</span>
+                        <span class="ui-badge gold" data-mode-badge="liga">13 EQUIPOS</span>
+                    </span>
+                    <span class="mm-card-body">
+                        <span class="mm-card-title">LIGA CHAQUITO</span>
+                        <span class="mm-card-desc">Temporada todos contra todos con tabla, objetivos de directiva, prensa y premios.</span>
+                    </span>
+                    <span class="mm-card-cta">Abrir temporada →</span>
+                </button>
+            </div>
+
+            <div>
+                <div class="ui-section-header">
+                    <span class="ui-section-title">Torneos, Modos Especiales y Club</span>
+                </div>
+                <div class="mm-secondary-grid" role="group" aria-label="Torneos y modos especiales">
+                    <button type="button" class="mm-card" id="mode-copa-hit">
+                        <span class="mm-card-top">
+                            <span class="mm-card-ico" aria-hidden="true">🥇</span>
+                            <span class="ui-badge" data-mode-badge="copa">ELIMINATORIA</span>
+                        </span>
+                        <span class="mm-card-body">
+                            <span class="mm-card-title">COPA CHAQUITO</span>
+                            <span class="mm-card-desc">Cuadro de eliminación directa y definición por penales hasta la Gran Final.</span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="mm-card gold" id="mode-supercopa-hit">
+                        <span class="mm-card-top">
+                            <span class="mm-card-ico" aria-hidden="true">⭐</span>
+                            <span class="ui-badge gold" data-mode-badge="supercopa">CAMPEONES</span>
+                        </span>
+                        <span class="mm-card-body">
+                            <span class="mm-card-title">SUPERCOPA</span>
+                            <span class="mm-card-desc">Finalísima a partido único entre el Campeón de Liga y el Campeón de Copa.</span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="mm-card" id="mode-arcade-hit">
+                        <span class="mm-card-top">
+                            <span class="mm-card-ico" aria-hidden="true">🕹</span>
+                            <span class="ui-badge" data-mode-badge="arcade">REGLAS LOCAS</span>
+                        </span>
+                        <span class="mm-card-body">
+                            <span class="mm-card-title">CHAQUITO ARCADE</span>
+                            <span class="mm-card-desc">Gol de Oro, Turbo, Pelota Loca, Sin Arquero o Fiesta de Goles.</span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="mm-card" id="mode-desafios-hit">
+                        <span class="mm-card-top">
+                            <span class="mm-card-ico" aria-hidden="true">🎯</span>
+                            <span class="ui-badge" data-mode-badge="desafios">0/5</span>
+                        </span>
+                        <span class="mm-card-body">
+                            <span class="mm-card-title">DESAFÍOS</span>
+                            <span class="mm-card-desc">Escenarios tácticos y remontadas contrarreloj con medallas coleccionables.</span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="mm-card" id="mode-historia-hit">
+                        <span class="mm-card-top">
+                            <span class="mm-card-ico" aria-hidden="true">📖</span>
+                            <span class="ui-badge muted" data-mode-badge="historia">CAMPAÑA</span>
+                        </span>
+                        <span class="mm-card-body">
+                            <span class="mm-card-title">MODO HISTORIA</span>
+                            <span class="mm-card-desc">El Camino del Barrio: capítulos narrativos desde el potrero hasta la consagración.</span>
+                        </span>
+                    </button>
+
+                    <button type="button" class="mm-card" id="mode-club-hit">
+                        <span class="mm-card-top">
+                            <span class="mm-card-ico" aria-hidden="true">🏛</span>
+                            <span class="ui-badge muted" data-mode-badge="mi_club">PLANTEL</span>
+                        </span>
+                        <span class="mm-card-body">
+                            <span class="mm-card-title">MI CLUB</span>
+                            <span class="mm-card-desc">Identidad del club, figuras del plantel, vitrina de trofeos y récords históricos.</span>
+                        </span>
+                    </button>
                 </div>
             </div>
-            <div id="menu-dialog"><div class="dialog-card" id="dialog-content"></div></div>
         </div>
     </section>
-    <section id="mode-menu" hidden aria-label="Elegir modo de juego">
-        <div id="mode-menu-art">
-            <div class="mode-extra-bar" role="group" aria-label="Torneos y modos especiales">
-                <button type="button" class="mode-extra-btn" id="mode-copa-hit">🏆 COPA</button>
-                <button type="button" class="mode-extra-btn gold" id="mode-supercopa-hit">⭐ SUPERCOPA</button>
-                <button type="button" class="mode-extra-btn" id="mode-club-hit">🏛 MI CLUB</button>
-                <button type="button" class="mode-extra-btn" id="mode-desafios-hit">🎯 DESAFÍOS</button>
-                <button type="button" class="mode-extra-btn" id="mode-arcade-hit">🕹 ARCADE</button>
-                <button type="button" class="mode-extra-btn" id="mode-historia-hit">📖 HISTORIA</button>
-            </div>
-            <button type="button" class="mode-hit" id="mode-solo-hit" aria-label="Jugar solo contra la inteligencia artificial" title="Jugar solo"></button>
-            <button type="button" class="mode-hit" id="mode-online-hit" aria-label="Jugar en línea" title="Jugar en línea"></button>
-            <button type="button" class="mode-hit" id="mode-league-hit" aria-label="Liga offline" title="Liga offline"></button>
-            <button type="button" class="mode-hit" id="mode-back-hit" aria-label="Volver al menú anterior" title="Volver"></button>
-        </div>
-    </section>
+
     <section id="team-select" hidden aria-label="Selección de equipo">
         <div class="ts-wrap">
-            <h2 id="ts-title">ELEGÍ TU EQUIPO</h2>
-            <p id="ts-sub"></p>
+            <div class="ts-header-bar">
+                <div class="ts-header-copy">
+                    <h2 id="ts-title">ELEGÍ TU EQUIPO</h2>
+                    <p id="ts-sub"></p>
+                </div>
+            </div>
+            <div id="ts-stepper" class="ts-stepper" aria-label="Pasos de preparación del partido"></div>
+            <div id="ts-matchup" class="ts-matchup" hidden></div>
             <div id="ts-grid"></div>
             <div class="ts-actions">
-                <button type="button" id="ts-weather" class="action-btn secondary">☀ CLIMA: AUTO</button>
-                <button type="button" id="ts-kit" class="action-btn secondary">👕 CAMISETA: TITULAR</button>
-                <button type="button" id="ts-random" class="action-btn secondary">EQUIPO AL AZAR</button>
+                <div class="ts-actions-left">
+                    <button type="button" id="ts-weather" class="action-btn secondary">☀ CLIMA: AUTO</button>
+                    <button type="button" id="ts-kit" class="action-btn secondary">👕 CAMISETA: TITULAR</button>
+                    <button type="button" id="ts-random" class="action-btn secondary">EQUIPO AL AZAR</button>
+                </div>
                 <button type="button" id="ts-back" class="action-btn">VOLVER AL MENÚ</button>
             </div>
         </div>

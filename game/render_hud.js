@@ -332,10 +332,12 @@ Object.assign(Game.prototype, {
         const W = CONFIG.WIDTH;
         const g = this.gestor;
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-        ctx.fillRect(0, 0, W, 42);
-        ctx.fillStyle = '#ffcc00';
-        ctx.fillRect(0, 40, W, 2);
+        // Sombra suave superior en lugar de bloque negro opaco de punta a punta
+        const gradTop = ctx.createLinearGradient(0, 0, 0, 46);
+        gradTop.addColorStop(0, 'rgba(4, 10, 22, 0.86)');
+        gradTop.addColorStop(1, 'rgba(4, 10, 22, 0)');
+        ctx.fillStyle = gradTop;
+        ctx.fillRect(0, 0, W, 46);
 
         const eqL = this._equipo(this.seleccion && this.seleccion.local);
         const eqR = this._equipo(this.seleccion && this.seleccion.rival);
@@ -349,92 +351,137 @@ Object.assign(Game.prototype, {
             ? (soyVis ? pal.localColor : pal.rivalColor)
             : (this._mismoEquipoOnline() ? '#7a86c8' : this._teamColor(eqR, '#ff5555'));
 
-        this._drawScoreBox(ctx, 12, 6, g.golesLocal, colL, prefL + this._nombreOnline('L', eqL ? eqL.corto : 'LOCAL'), eqL);
+        this._drawScoreBox(ctx, 10, 5, g.golesLocal, colL, prefL + this._nombreOnline('L', eqL ? eqL.corto : 'LOCAL'), eqL, 'left');
 
+        // Reloj central y etiqueta contextual concisa
         const timeStr = g.getTiempoFormateado();
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(W / 2 - 38, 7, 76, 26);
-        ctx.strokeStyle = '#ffcc00';
+        const ultimos30 = g.framesRestantes < 30 * CONFIG.TARGET_FPS;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 17, 36, 0.92)';
+        ctx.strokeStyle = ultimos30 ? '#ff5c66' : 'rgba(255, 204, 0, 0.78)';
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(W / 2 - 38, 7, 76, 26);
-        ctx.fillStyle = g.framesRestantes < 30 * CONFIG.TARGET_FPS ? '#ff4444' : '#ffffff';
-        ctx.font = 'bold 16px Courier New';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(W / 2 - 42, 5, 84, 25, 6);
+        else ctx.rect(W / 2 - 42, 5, 84, 25);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = ultimos30 ? '#ff6b74' : '#f4f8ff';
+        ctx.font = 'bold 15px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(timeStr, W / 2, 20);
+        ctx.fillText(timeStr, W / 2, 17.5);
+
+        let subHud = '';
+        let subColor = '#bdd0ea';
         if (this.enLinea) {
-            ctx.font = 'bold 8px Courier New';
-            ctx.fillStyle = '#ffcc00';
-            ctx.textAlign = 'center';
-            ctx.fillText('EN LÍNEA · ' + (this.rolEnLinea || '').toUpperCase(), W / 2, 37);
+            subHud = 'ONLINE · ' + (this.rolEnLinea || '').toUpperCase();
+            subColor = '#ffcc00';
+        } else if (this.modoSupercopa) {
+            subHud = 'SUPERCOPA';
+            subColor = '#ffcc00';
+        } else if (this.modoCopa) {
+            subHud = (this.modoCopa.rondaNombre || 'COPA').toUpperCase();
+            subColor = '#8ec8ff';
+        } else if (this.modoLiga) {
+            subHud = `LIGA · F${(this.modoLiga.fecha || 0) + 1}`;
+            subColor = '#ffcc00';
         } else {
             const nivel = DIFICULTADES[(this.seleccion && this.seleccion.dificultad) || 'normal'];
             if (nivel) {
-                ctx.font = 'bold 8px Courier New';
-                ctx.fillStyle = nivel.id === 'dificil' ? '#ff6b5e' : (nivel.id === 'facil' ? '#7be07b' : '#ffcc00');
-                ctx.fillText(nivel.nombre, W / 2, 37);
+                subHud = nivel.nombre;
+                subColor = nivel.id === 'dificil' ? '#ff7b82' : (nivel.id === 'facil' ? '#5fe09b' : '#bdd0ea');
             }
         }
+        if (subHud) {
+            ctx.font = '700 8.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+            ctx.fillStyle = subColor;
+            ctx.fillText(subHud, W / 2, 37);
+        }
+        ctx.restore();
 
-        this._drawScoreBox(ctx, W - 112, 6, g.golesRival, colR, prefR + this._nombreOnline('R', eqR ? eqR.corto : 'RIVAL'), eqR);
+        this._drawScoreBox(ctx, W - 130, 5, g.golesRival, colR, prefR + this._nombreOnline('R', eqR ? eqR.corto : 'RIVAL'), eqR, 'right');
 
         if (this._tactil === undefined) this._tactil = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
-        // Ping en línea (esquina inferior izquierda)
+        // Ping en línea discreto cuando es estable; alerta clara si sube
         if (this.enLinea && this.socket && this.socket.connected) {
             const ms = Math.round(this._rttMs || 0);
-            const label = ms <= 0 ? 'PING …' : (ms >= 250 ? ('PING ' + ms + ' · MALO') : (ms >= 150 ? ('PING ' + ms + ' · alto') : ('PING ' + ms)));
-            const col = ms <= 0 ? '#aab6c9' : (ms < 80 ? '#5fd35f' : (ms < 150 ? '#ffcc00' : '#ff6b5e'));
+            const label = ms <= 0 ? 'PING …' : (ms >= 250 ? ('PING ' + ms + ' · MALO') : (ms >= 150 ? ('PING ' + ms + ' · ALTO') : (ms + ' ms')));
+            const col = ms <= 0 ? '#9db2ce' : (ms < 90 ? '#3ddc84' : (ms < 160 ? '#ffcc00' : '#ff5c66'));
             ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.55)';
-            ctx.fillRect(4, CONFIG.HEIGHT - 20, 120, 16);
+            ctx.fillStyle = 'rgba(5, 11, 24, 0.72)';
+            ctx.fillRect(6, CONFIG.HEIGHT - 20, 96, 15);
             ctx.fillStyle = col;
-            ctx.font = 'bold 10px Courier New';
+            ctx.font = '700 9.5px system-ui, Arial, sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, 8, CONFIG.HEIGHT - 12);
+            ctx.fillText(label, 10, CONFIG.HEIGHT - 12.5);
             ctx.restore();
         }
 
-        if (g.estado === EstadoPartido.EN_JUEGO && !this._tactil && (!this.prefs || this.prefs.showHints !== false)) {   // en el celular no hay teclado: no tapar la cancha
-            ctx.fillStyle = 'rgba(0,0,0,0.5)';
-            ctx.fillRect(0, CONFIG.HEIGHT - 22, W, 22);
-            ctx.fillStyle = '#ccc';
-            ctx.font = '9px Courier New';
+        // Ayuda rápida en PC: solo aparece los primeros 5 segundos tras el saque para no tapar el arco propio
+        const totalFrames = (CONFIG.MATCH_DURATION_SECONDS || 90) * (CONFIG.TARGET_FPS || 60);
+        const jugadosFrames = Math.max(0, totalFrames - (g.framesRestantes || 0));
+        const segJugados = jugadosFrames / (CONFIG.TARGET_FPS || 60);
+        if (g.estado === EstadoPartido.EN_JUEGO && !this._tactil && (!this.prefs || this.prefs.showHints !== false) && segJugados < 5.5) {
+            const alphaHint = segJugados > 4 ? Math.max(0, 1 - (segJugados - 4) / 1.5) : 1;
+            ctx.save();
+            ctx.globalAlpha = alphaHint;
+            ctx.fillStyle = 'rgba(5, 11, 24, 0.76)';
+            ctx.fillRect(16, CONFIG.HEIGHT - 24, W - 32, 19);
+            ctx.fillStyle = '#dce8f8';
+            ctx.font = '600 9.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('WASD · SHIFT · MANTENER ESPACIO: cargar tiro · SOLTAR: patear · E pase · R pase elevado', W / 2, CONFIG.HEIGHT - 11);
+            ctx.fillText('WASD/Flechas · Shift sprint · Espacio tiro · E pase · R alto · Q cambiar · Esc pausa', W / 2, CONFIG.HEIGHT - 14.5);
+            ctx.restore();
         }
     },
     _drawScoreBox(ctx, x, y, score, color, label, team) {
-        const w = team ? 100 : 66;
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.fillRect(x, y, w, 28);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x, y, w, 28);
-        let tx = x + 5;
+        const w = 120;
+        const h = 29;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 17, 36, 0.9)';
+        ctx.strokeStyle = 'rgba(130, 175, 235, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6);
+        else ctx.rect(x, y, w, h);
+        ctx.fill();
+        ctx.stroke();
+
+        // Franja lateral del color del equipo
+        ctx.fillStyle = color;
+        ctx.fillRect(x + 1, y + 3, 3.5, h - 6);
+
+        let tx = x + 9;
         const img = team ? this._badgeImage(team) : null;
         if (img && img.width) {
-            // Escudo (La Retoneta usa su logo; sobre fondo claro para que se vea)
             if (team.logo) {
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(x + 3, y + 3, 22, 22);
-                ctx.drawImage(img, x + 4, y + 4, 20, 20);
+                ctx.fillRect(x + 7, y + 3.5, 22, 22);
+                ctx.drawImage(img, x + 8, y + 4.5, 20, 20);
             } else {
                 const bh = 22, bw = bh * (img.width / img.height || 0.83);
-                ctx.drawImage(img, x + 3 + (22 - bw) / 2, y + 3, bw, bh);
+                ctx.drawImage(img, x + 7 + (22 - bw) / 2, y + 3.5, bw, bh);
             }
-            tx = x + 30;
+            tx = x + 33;
         }
-        ctx.fillStyle = team ? '#ffffff' : color;
-        ctx.font = 'bold 8px Courier New';
+        const textoCorto = String(label || '').length > 10 ? String(label).slice(0, 9) + '…' : String(label || '');
+        ctx.fillStyle = '#e8f1ff';
+        ctx.font = '700 9.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText(label, tx, y + 3);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 16px Courier New';
-        ctx.textAlign = 'right';
-        ctx.fillText(String(score), x + w - 6, y + 12);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(textoCorto, tx, y + h / 2);
+
+        // Caja del marcador numérico con contraste alto
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.fillRect(x + w - 26, y + 3, 23, h - 6);
+        ctx.fillStyle = '#ffcc00';
+        ctx.font = 'bold 15px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(score), x + w - 14.5, y + h / 2 + 0.5);
+        ctx.restore();
     },
     _drawCartel(ctx) {
         const g = this.gestor;

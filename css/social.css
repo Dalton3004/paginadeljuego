@@ -1,25 +1,5 @@
 /* Liga Chaquito F8 — social.css */
-/* ===== SOCIAL ===== */
-/* Botón dibujado en CSS (la portada no trae arte de SOCIAL). Zona PC: esquina superior derecha. */
-#social-hit{
-    left:83%;top:4.5%;width:13%;height:9%;
-    display:flex;align-items:center;justify-content:center;gap:6%;
-    background:#1565d8;border:3px solid #72baff;border-radius:0;
-    box-shadow:inset 0 -4px 0 #08458d,4px 4px 0 #000;
-    color:#fff;font-family:var(--px);font-size:clamp(8px,1.15vw,16px);letter-spacing:1px;text-shadow:2px 2px 0 #000;
-    image-rendering:pixelated
-}
-#social-hit svg{width:1.6em;height:1.6em;flex:none;shape-rendering:crispEdges}
-#social-hit:hover{background:#1f78f0;transform:translate(-1px,-1px);box-shadow:inset 0 -4px 0 #08458d,5px 5px 0 #000}
-#social-hit:active{transform:translate(2px,2px);box-shadow:inset 0 -2px 0 #08458d,2px 2px 0 #000}
-#social-hit:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#social-hit.has-news::after{content:'';position:absolute;top:-7px;right:-7px;width:12px;height:12px;background:#ffcc00;border:2px solid #000}
-@media (pointer:coarse){
-    #social-hit{left:auto;right:5.5%;top:3.2%;width:27%;height:5.5%;font-size:clamp(8px,2.6vw,12px);border-width:2px;box-shadow:inset 0 -3px 0 #08458d,3px 3px 0 #000}
-}
-@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
-    #social-hit{top:3%;height:7%}
-}
+/* ===== SOCIAL (el botón #social-hit se estiliza en menu.css dentro de .menu-topbar) ===== */
 
 .dialog-card.sc-wide{width:min(96%,660px);max-height:94%;text-align:center}
 .sc-head{margin-bottom:10px}
@@ -92,3 +72,6 @@
     .sc-stats{grid-template-columns:repeat(4,1fr);gap:3px}
     .sc-table th:nth-child(3),.sc-table td:nth-child(3){display:none}
 }
+
+/* Etapa 3: títulos de sección del perfil (ranking vs partidos del dispositivo) */
+.sc-section-title{margin:12px 0 6px;font-family:var(--px),monospace;font-size:10px;letter-spacing:1px;color:#9db2ce}

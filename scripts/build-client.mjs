@@ -47,7 +47,6 @@ unlinkSync(join(OUT_DIR, 'main.js'));
 
 let html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 html = html.replace(/src="\/?client\/main\.js"/, `src="/a/${hashedName}"`);
-writeFileSync(join(DIST, 'index.html'), html);
 
 // Copiar media de assets (imágenes, audio, json); omitir .js empaquetados
 function copyMedia(src, dest) {
@@ -61,21 +60,33 @@ function copyMedia(src, dest) {
     }
 }
 if (existsSync(join(ROOT, 'assets'))) copyMedia(join(ROOT, 'assets'), join(DIST, 'assets'));
+
+// CSS con hash de contenido en /a/ (inmutable): el navegador y el SW nunca mezclan CSS viejo con JS nuevo.
+// Las rutas relativas `../assets/...` siguen resolviendo igual desde /a/ que desde /css/.
+// También se deja una copia estable en /css/ como respaldo para clientes con index.html viejo.
+const cssHashes = [];
 if (existsSync(join(ROOT, 'css'))) {
     mkdirSync(join(DIST, 'css'), { recursive: true });
     for (const name of readdirSync(join(ROOT, 'css'))) {
-        if (name.endsWith('.css')) {
-            // Hashear CSS liviano o copiar tal cual (rutas estables /css/*.css)
-            const rawCss = readFileSync(join(ROOT, 'css', name));
-            writeFileSync(join(DIST, 'css', name), rawCss);
-        }
+        if (!name.endsWith('.css')) continue;
+        const rawCss = readFileSync(join(ROOT, 'css', name));
+        writeFileSync(join(DIST, 'css', name), rawCss);
+        const h = createHash('sha256').update(rawCss).digest('hex').slice(0, 10);
+        const hashedCss = `${name.slice(0, -4)}-${h}.css`;
+        writeFileSync(join(OUT_DIR, hashedCss), rawCss);
+        const re = new RegExp(`href="/?css/${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g');
+        html = html.replace(re, `href="/a/${hashedCss}"`);
+        cssHashes.push(hashedCss);
     }
 }
+if (/href="\/?css\//.test(html)) {
+    throw new Error('[build] quedó un <link> a /css/ sin hashear en dist/index.html');
+}
+writeFileSync(join(DIST, 'index.html'), html);
 
 // PWA: manifest y service worker (el server también los sirve desde la raíz como respaldo)
 for (const f of ['manifest.json', 'sw.js']) {
     if (existsSync(join(ROOT, f))) cpSync(join(ROOT, f), join(DIST, f));
 }
 
-// index en dist: mismos links /css/*
-console.log(`[build] cliente → dist/a/${hashedName} (${(raw.length / 1024).toFixed(1)} KB)`);
+console.log(`[build] cliente → dist/a/${hashedName} (${(raw.length / 1024).toFixed(1)} KB) · css: ${cssHashes.join(', ')}`);

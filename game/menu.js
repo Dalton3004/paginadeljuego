@@ -147,6 +147,8 @@ Object.assign(Game.prototype, {
             const authName = document.getElementById('cfg-auth-name');
             if (authName) {
                 setTimeout(() => {
+                    // Si el diálogo ya se cerró (o empezó un partido) no robar el foco del juego.
+                    if (!dialog.classList.contains('open') || !authName.isConnected) return;
                     try { authName.focus({ preventScroll: true }); } catch (err) { authName.focus(); }
                 }, 0);
             }
@@ -173,12 +175,14 @@ Object.assign(Game.prototype, {
             dialog.addEventListener('click', onBackdrop);
         });
         dialog.addEventListener('click', e => { if (e.target === dialog) closeDialog(); });
+        if (typeof this._renderMenuDashboard === 'function') this._renderMenuDashboard();
     },
 
-    // JUGAR abre el selector gráfico de modos, con arte distinto para PC y celular.
+    // JUGAR abre el selector de modos en tarjetas reales con badges dinámicos.
     _abrirModoJuego() {
         const dialog = document.getElementById('menu-dialog');
         if (dialog) dialog.classList.remove('open');
+        if (typeof this._renderMenuDashboard === 'function') this._renderMenuDashboard();
         const modes = document.getElementById('mode-menu');
         if (modes) {
             modes.hidden = false;

@@ -197,6 +197,7 @@ Object.assign(Game.prototype, {
 
         if (origen === 'gol_vivo' && this.gestor && this.gestor.estado === EstadoPartido.CELEBRANDO_GOL) {
             this.gestor.reanudarTrasGol();
+            if (typeof this._prepararFocoPartido === 'function') this._prepararFocoPartido();
         } else if (origen === 'postpartido') {
             if (typeof this._restaurarPostPartidoTrasReplay === 'function') {
                 this._restaurarPostPartidoTrasReplay();

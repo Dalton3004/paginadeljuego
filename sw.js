@@ -3,10 +3,12 @@
  *
  * - API, sockets, métricas y admin: SIEMPRE red (nunca se cachean).
  * - Navegación (index.html): red primero; si no hay conexión, la última copia.
- * - /a/*-hash.js y /assets/*: caché primero (son inmutables).
- * - Resto (css, json, js sueltos): sirve la copia y la refresca en segundo plano.
+ * - /a/*-hash.(js|css) y /assets/* (medios): caché primero (son inmutables).
+ * - CSS / JS sueltos sin hash: red primero (nunca CSS viejo con JS nuevo); sin red, la copia.
+ * - Resto (json de assets): sirve la copia y la refresca en segundo plano.
+ * - Al activarse una versión nueva avisa a las pestañas (SW_ACTIVATED) para ofrecer recargar.
  */
-const CACHE = "chaquito-v49";
+const CACHE = "chaquito-v50";
 const RUTAS_RED = ["/api", "/socket.io", "/health", "/metrics", "/metrics.json", "/client-errors", "/admin", "/data"];
 
 function esRed(pathname) {
@@ -40,6 +42,14 @@ async function responder(req) {
         if (hit) return hit;
         return guardar(cache, req, await fetch(req));
     }
+    if (/\.(css|js|mjs)$/i.test(url.pathname)) {
+        // Sin hash en el nombre: siempre la versión del servidor si hay red.
+        try {
+            return await guardar(cache, req, await fetch(req, { cache: "no-cache" }));
+        } catch {
+            return hit || new Response("", { status: 504 });
+        }
+    }
     const red = fetch(req).then((r) => guardar(cache, req, r));
     if (hit) {
         red.catch(() => {});
@@ -55,15 +65,25 @@ function debeIntervenir(req) {
     return !esRed(url.pathname);
 }
 
+async function avisarClientes() {
+    if (!self.clients || typeof self.clients.matchAll !== "function") return;
+    const lista = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of lista) c.postMessage({ type: "SW_ACTIVATED", version: CACHE });
+}
+
 self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate", (e) =>
     e.waitUntil(
         caches
             .keys()
             .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-            .then(() => self.clients.claim()),
+            .then(() => self.clients.claim())
+            .then(avisarClientes),
     ),
 );
+self.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
+});
 self.addEventListener("fetch", (e) => {
     if (debeIntervenir(e.request)) e.respondWith(responder(e.request));
 });
