@@ -18,6 +18,7 @@ import '../game/replay.js';
 import '../game/penales.js';
 import '../game/noticias_ui.js';
 import '../game/mi_club_ui.js';
+import '../game/ficha_jugador_ui.js';
 import '../game/modos_extra_ui.js';
 import '../game/navegacion_ui.js';
 import '../game/menu_dashboard.js';

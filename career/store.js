@@ -31,6 +31,7 @@ import {
     describirFormaEquipo,
 } from './forma.js';
 import { CELEBRACIONES_IDS } from './celebraciones.js';
+import { PLAYER_DATA_VERSION, obtenerPlantelPerfiles } from '../assets/jugadores.js';
 
 const KEY_CARRERA = 'chaquito_carrera_v1';
 const MAX_NOTICIAS = 45;
@@ -38,12 +39,14 @@ const MAX_HISTORIAL_TEMPORADAS = 30;
 
 function crearEstadoInicial() {
     return {
-        v: 1,
+        v: 2,
+        playerDataVersion: PLAYER_DATA_VERSION,
         clubActualId: 'retoneta',
         reputacion: crearEstadoReputacion(),
         rachas: crearEstadoRachas(),
         rivalidades: crearEstadoRivalidades(),
         estadisticasClub: {},
+        estadisticasJugadores: {},
         formaClubes: {},
         celebracionEquipada: 'normal',
         celebracionesDesbloqueadas: ['normal'],
@@ -55,9 +58,9 @@ function crearEstadoInicial() {
             ligas: 0,
             copas: 0,
             supercopas: 0,
-            campeonLigaVigente: null, // { equipoId, subcampeonId, fecha }
-            campeonCopaVigente: null, // { equipoId, finalistaId, fecha }
-            historialTitulos: [], // [{ tipo, campeonId, subcampeonId, marcador, fecha }]
+            campeonLigaVigente: null,
+            campeonCopaVigente: null,
+            historialTitulos: [],
         },
         historialTemporadas: [],
         premiosHistorial: [],
@@ -67,6 +70,25 @@ function crearEstadoInicial() {
             partidoConMasGoles: null,
         },
     };
+}
+
+function normalizarEstadisticasJugadores(rawStats) {
+    const out = {};
+    if (!rawStats || typeof rawStats !== 'object') return out;
+    for (const [pid, item] of Object.entries(rawStats)) {
+        if (!item || typeof item !== 'object') continue;
+        out[pid] = {
+            id: String(item.id || pid),
+            nombre: String(item.nombre || ''),
+            equipoId: String(item.equipoId || ''),
+            pj: Math.max(0, parseInt(item.pj, 10) || 0),
+            goles: Math.max(0, parseInt(item.goles, 10) || 0),
+            asistencias: Math.max(0, parseInt(item.asistencias, 10) || 0),
+            atajadas: Math.max(0, parseInt(item.atajadas, 10) || 0),
+            mvp: Math.max(0, parseInt(item.mvp, 10) || 0),
+        };
+    }
+    return out;
 }
 
 function normalizarEstado(raw) {
@@ -85,7 +107,8 @@ function normalizarEstado(raw) {
         ? Array.from(new Set(['normal', ...raw.celebracionesDesbloqueadas.filter((x) => CELEBRACIONES_IDS.includes(x))]))
         : ['normal'];
     return {
-        v: 1,
+        v: 2,
+        playerDataVersion: PLAYER_DATA_VERSION,
         clubActualId: String(raw.clubActualId || 'retoneta'),
         reputacion: normalizarEstadoReputacion(raw.reputacion),
         rachas: normalizarEstadoRachas(raw.rachas),
@@ -94,6 +117,7 @@ function normalizarEstado(raw) {
             raw.estadisticasClub && typeof raw.estadisticasClub === 'object'
                 ? { ...raw.estadisticasClub }
                 : {},
+        estadisticasJugadores: normalizarEstadisticasJugadores(raw.estadisticasJugadores),
         formaClubes,
         celebracionEquipada: celebEq,
         celebracionesDesbloqueadas: celebDesb,
@@ -272,6 +296,7 @@ export const CarreraStore = (() => {
         golesOtro = 0,
         penales = null, // { golesMios, golesOtro } o null
         golesDetalle = [],
+        jugadoresPartido = [],
         figura = null,
         impactoLiga = null,
         infoCopa = null,
@@ -348,6 +373,36 @@ export const CarreraStore = (() => {
                 clima,
                 intensidadExtra: !!(esFinal || esEliminatoria),
             });
+
+            // Contadores compactos históricos por jugador individual (sin inflar localStorage)
+            const perfilesClub = obtenerPlantelPerfiles(miEquipoId);
+            if (Array.isArray(jugadoresPartido) && jugadoresPartido.length > 0) {
+                for (const jp of jugadoresPartido) {
+                    if (!jp || jp.team !== ladoMio) continue;
+                    const matchPerfil =
+                        (jp.profileId && perfilesClub.find((x) => x.id === jp.profileId)) ||
+                        perfilesClub.find((x) => x.nombre === jp.nombre);
+                    const pid = matchPerfil ? matchPerfil.id : (jp.profileId || `${miEquipoId}_${jp.nombre || jp.id}`);
+                    const prevJ = st.estadisticasJugadores[pid] || {
+                        id: pid,
+                        nombre: (matchPerfil && matchPerfil.nombre) || jp.nombre || pid,
+                        equipoId: miEquipoId,
+                        pj: 0,
+                        goles: 0,
+                        asistencias: 0,
+                        atajadas: 0,
+                        mvp: 0,
+                    };
+                    prevJ.pj += 1;
+                    prevJ.goles += Math.max(0, Number(jp.goles) || 0);
+                    prevJ.asistencias += Math.max(0, Number(jp.asistencias) || 0);
+                    prevJ.atajadas += Math.max(0, Number(jp.atajadas) || 0);
+                    if (jp.esFigura || (figura && figura.id === jp.id)) {
+                        prevJ.mvp += 1;
+                    }
+                    st.estadisticasJugadores[pid] = prevJ;
+                }
+            }
         }
 
         // 0.b) Récords globales verificables (Etapa 31 — partido con más goles, gol más tardío, goleadores)

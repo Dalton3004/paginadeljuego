@@ -193,8 +193,12 @@ Object.assign(Game.prototype, {
             ctx.restore();
         }
 
-        // Gotas de lluvia pixel-crisp
+        // Gotas de lluvia pixel-crisp (densidad adaptativa según QualityManager)
         if (st.gotas.length > 0) {
+            const qClima = (this._calidadGrafica && this._calidadGrafica.factorClima) != null
+                ? this._calidadGrafica.factorClima
+                : 1;
+            const nGotas = Math.max(8, Math.round(st.gotas.length * qClima));
             ctx.save();
             ctx.strokeStyle =
                 st.cfg.id === 'lluvia_intensa'
@@ -203,7 +207,7 @@ Object.assign(Game.prototype, {
             ctx.lineWidth = 1.2;
             ctx.beginPath();
             const dx = st.cfg.id === 'lluvia_intensa' ? -2.4 : -1.4;
-            for (let i = 0; i < st.gotas.length; i++) {
+            for (let i = 0; i < nGotas && i < st.gotas.length; i++) {
                 const g = st.gotas[i];
                 ctx.moveTo(g.x, g.y);
                 ctx.lineTo(g.x + dx, g.y + g.len);

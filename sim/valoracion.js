@@ -91,7 +91,9 @@ export function valorarJugador(j, contexto = {}, cfg = CONFIG_VALORACION) {
     const tirosFuera = Math.max(0, tiros - tirosAlArco);
     const pases = j.pases || 0;
     const pasesCompletados = j.pasesCompletados || 0;
+    const pasesClave = j.pasesClave || 0;
     const recuperaciones = j.recuperaciones || 0;
+    const intercepciones = j.intercepciones || 0;
     const barridas = j.barridas || 0;
     const barridasExitosas = j.barridasExitosas || 0;
     const atajadas = j.atajadas || 0;
@@ -116,14 +118,14 @@ export function valorarJugador(j, contexto = {}, cfg = CONFIG_VALORACION) {
         puntaje += v;
         desglose.tiros = redondear1(v);
     }
-    if (pasesCompletados > 0) {
-        let v = pasesCompletados * P.paseCompletado;
+    if (pasesCompletados > 0 || pasesClave > 0) {
+        let v = pasesCompletados * P.paseCompletado + pasesClave * 0.18;
         if (pases >= 3 && pasesCompletados / pases >= 0.75) v += P.bonusPrecisionPases;
         puntaje += v;
         desglose.pases = redondear1(v);
     }
-    if (recuperaciones > 0 || barridasExitosas > 0) {
-        const v = recuperaciones * P.recuperacion + barridasExitosas * P.barridaExitosa;
+    if (recuperaciones > 0 || barridasExitosas > 0 || intercepciones > 0) {
+        const v = recuperaciones * P.recuperacion + barridasExitosas * P.barridaExitosa + intercepciones * 0.12;
         puntaje += v;
         desglose.defensa = redondear1(v);
     }
@@ -170,12 +172,13 @@ export function valorarJugador(j, contexto = {}, cfg = CONFIG_VALORACION) {
     }
 
     const rating = redondear1(clamp(puntaje, cfg.min, cfg.max));
-    // Puntaje crudo sin redondear para desempatar con justicia
     const impactoDesempate =
         puntaje * 100 +
         atajadas * 8 +
         recuperaciones * 5 +
+        intercepciones * 3 +
         barridasExitosas * 5 +
+        pasesClave * 4 +
         asistencias * 7 +
         goles * 9 +
         pasesCompletados * 2 -
@@ -183,7 +186,11 @@ export function valorarJugador(j, contexto = {}, cfg = CONFIG_VALORACION) {
 
     return {
         id: j.id,
+        profileId: j.profileId || '',
         nombre: j.nombre || j.id,
+        apodo: j.apodo || '',
+        numero: j.numero || 0,
+        puesto: j.puesto || (j.isGK ? 'ARQUERO' : 'CAMPO'),
         team,
         equipoId: j.equipoId || '',
         isGK: !!j.isGK,
@@ -194,10 +201,13 @@ export function valorarJugador(j, contexto = {}, cfg = CONFIG_VALORACION) {
         tirosAlArco,
         pases,
         pasesCompletados,
+        pasesClave,
         recuperaciones,
+        intercepciones,
         barridas,
         barridasExitosas,
         atajadas,
+        golesRecibidos: j.isGK ? golesContra : 0,
         perdidas,
         tiempoConPelota: redondear1(tiempoConPelota),
         participaciones: intervenciones,

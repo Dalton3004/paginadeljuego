@@ -33,9 +33,12 @@ export function setIo(instance) {
     io = instance;
 }
 
+import { PLAYERS_BY_TEAM } from "./assets/jugadores.js";
+
 export function equipoValido(raw) {
     const id = typeof raw === "string" ? raw.trim().slice(0, 32) : "";
-    return /^[a-z0-9_]+$/.test(id) ? id : "";
+    if (!/^[a-z0-9_]+$/.test(id)) return "";
+    return Object.prototype.hasOwnProperty.call(PLAYERS_BY_TEAM, id) ? id : "";
 }
 
 export function nombreUsuario(socketId, respaldo) {

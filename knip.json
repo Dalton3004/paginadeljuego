@@ -5,6 +5,7 @@
     "sw.js",
     "sim_offline.js",
     "scripts/*.mjs",
+    "tools/*.mjs",
     "tests/*.test.mjs"
   ],
   "project": [
@@ -18,6 +19,7 @@
     "obs/**/*.js",
     "rutas/**/*.js",
     "scripts/**/*.mjs",
+    "tools/**/*.mjs",
     "tests/**/*.mjs"
   ],
   "ignore": [

@@ -37,14 +37,14 @@ const PLANTILLAS_RADIO = {
     ],
     atajada: [
         { id: 'ataj_1', texto: '¡QUÉ ATAJADA MONUMENTAL DE {AUTOR}!', audioKey: 'vox_atajada_1' },
-        { id: 'ataj_2', texto: '¡VOLÓ EL ARQUERO! ¡QUÉ ATAJADA!', audioKey: 'vox_atajada_2' },
+        { id: 'ataj_2', texto: '¡VOLÓ {AUTOR} PARA SALVAR A {EQUIPO}!', audioKey: 'vox_atajada_2' },
     ],
     ataque_equipo: [
-        { id: 'atq_1', texto: '¡SE VIENE {EQUIPO}!', audioKey: 'vox_ataque_equipo_1' },
-        { id: 'atq_2', texto: '¡CARGA {EQUIPO} CON TODO AL ÁREA!', audioKey: 'vox_ataque_equipo_2' },
+        { id: 'atq_1', texto: '¡ENCARA {AUTOR} PARA {EQUIPO}!', audioKey: 'vox_ataque_equipo_1' },
+        { id: 'atq_2', texto: '¡SE VIENE {EQUIPO} CON {AUTOR} AL FRENTE!', audioKey: 'vox_ataque_equipo_2' },
     ],
     barrida: [
-        { id: 'bar_1', texto: '¡CRUCE SALVADOR EN EL PISO!', audioKey: 'vox_barrida_1' },
+        { id: 'bar_1', texto: '¡CRUCE SALVADOR DE {AUTOR} EN EL PISO!', audioKey: 'vox_barrida_1' },
         { id: 'bar_2', texto: '¡QUÉ QUITE LIMPIO DE {AUTOR}!', audioKey: 'vox_barrida_2' },
     ],
     minuto_89: [
@@ -210,7 +210,7 @@ export class ControladorComentarios {
                 this._ataqueCooldown = 14;
                 const eqNom = dueno.team === 'local' ? this.nombreLocal : this.nombreRival;
                 this.disparar('ataque_equipo', {
-                    vars: { equipo: eqNom },
+                    vars: { equipo: eqNom, autor: dueno.nombre || eqNom },
                     prioridad: 1,
                     duracion: 2.2,
                 });

@@ -121,7 +121,11 @@ export function construirFichaMiClub(
     const rachas = stCarrera.rachas || { mejorVictorias: 0, mejorInvicto: 0, mejorMarcando: 0, mejorVallasInvictas: 0 };
     const rivalidades = rivalidadesDeEquipo(stCarrera.rivalidades, id);
     const objetivosActivos = ligaActual && ligaActual.miEquipo === id ? ligaActual.objetivos || null : null;
-    const plantelDetallado = plantelConAtributos(id, { catalogo: equiposCatalogo });
+    const mapaJugHist = (stCarrera && stCarrera.estadisticasJugadores) || {};
+    const plantelDetallado = plantelConAtributos(id, { catalogo: equiposCatalogo }).map((j) => ({
+        ...j,
+        historial: mapaJugHist[j.id] || { pj: 0, goles: 0, asistencias: 0, atajadas: 0, mvp: 0 },
+    }));
     const forma = describirFormaEquipo(stCarrera.formaClubes && stCarrera.formaClubes[id]);
     const celebraciones = evaluarCelebracionesDesbloqueadas({
         carrera: stCarrera,

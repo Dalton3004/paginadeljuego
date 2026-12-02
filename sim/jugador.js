@@ -28,7 +28,7 @@ export class Jugador {
         this._slideWonBall = false;
         this.hitStun = 0;       // no puede moverse
         this.hitSlow = 0;
-        this.collisionCooldown = 0; // inmunidad breve tras recibir una colisión       // movimiento reducido
+        this.collisionCooldown = 0; // inmunidad breve tras recibir una colisión
         this.hitFlash = 0;      // feedback visual del choque
         this.hitSquash = 0;     // animación de aplastamiento
         this.animFrame = 0;
@@ -44,21 +44,31 @@ export class Jugador {
         this.gkDiveDir = 0;
         this.gkTargetX = x;
         this.gkSalida = false;   // true mientras el arquero sale del arco a buscar la pelota (y vuelve): ensancha su límite en X
-        this.aiSafeDepth = CONFIG.DEFENSOR_PROF_NORMAL;   // hasta dónde puede bajar la IA de campo (ver _actualizarProfundidadDefensiva)
-        this.gkReaction = 0.12 + ((this.aiSeed || 0) % 9) * 0.012;
-        // Perfil individual ajustable desde tools/configurar_movilidad.py
-        // Perfil de dificultad (solo el equipo rival lo recibe desde Game._initMatch).
+        this.aiSafeDepth = CONFIG.DEFENSOR_PROF_NORMAL;   // hasta dónde puede bajar la IA de campo
         this.diff = null;
         this.aiActTimer = 0;
         this.aiTackleTimer = 0;
         this.aiBarridaEspera = 0;   // pausa entre barridas automáticas de compañeros de IA
         this.mobilityId = opts.mobilityId || (this.isGK ? (this.team + '_gk') : this.team);
         this.playerId = opts.playerId || this.mobilityId;
+        this.profileId = opts.profileId || '';
+        this.profile = opts.profile || null; // referencia inmutable a PlayerProfile (sin copias por frame)
+        this.slot = opts.slot != null ? opts.slot : (this.isGK ? 'gk' : 0);
         this.nombre = opts.nombre || '';
+        this.apodo = opts.apodo || '';
+        this.numero = opts.numero || 0;
+        this.puesto = opts.puesto || (this.isGK ? 'ARQUERO' : 'CAMPO');
+        this.pierna = opts.pierna || 'DERECHA';
+        this.estiloIA = opts.estiloIA || '';
+        this.skin = opts.skin || null;
         this.equipoId = opts.equipoId || '';
+        this.atributos = null;
+        this.rasgos = null;
+        this.attrMods = null;
         this._stats = null;
         const mobility = MOVILIDAD_JUGADORES[this.mobilityId] || {};
         this.mobilityMultiplier = Number(mobility.velocidad) || (this.isGK ? 0.78 : (this.team === 'rival' ? 1.0 : 1.08));
+        this._baseMobilityMultiplier = this.mobilityMultiplier;
         this.sprintMultiplier = Number(mobility.sprint) || 1.0;
 
         // Animación
@@ -72,6 +82,7 @@ export class Jugador {
         this.flipX = false;                    // mirar a la izquierda en vista lateral
         this.kickTimer = 0;
         this.tacticaAvance = 1;   // >1 sube más al atacar, <1 se replega más (ver TACTICAS)
+        this.tacticaCfg = null;
         this.headTimer = 0;       // > 0 mientras salta a cabecear (animación)
         this.headCooldown = 0;    // evita cabecear dos veces seguidas
         // Carga del disparo: se acumula mientras se mantiene ESPACIO.
@@ -89,6 +100,40 @@ export class Jugador {
         this.aiDriftX = Math.sin(this.aiPhase) * 5;
         this.aiDriftY = Math.cos(this.aiPhase * 1.37) * 4;
         this.aiSpeedFactor = 0.72 + ((seed >>> 4) % 29) / 100;
+        this.gkReaction = 0.12 + (seed % 9) * 0.012;
+        this._baseGkReaction = this.gkReaction;
+
+        // Vectores reutilizables para evitar allocaciones en hot paths 60 Hz
+        this._tmpDir = new Vector2D(0, 0);
+    }
+
+    /**
+     * Enlaza en O(1) un PlayerProfile inmutable y aplica sus modificadores acotados de forma idempotente.
+     */
+    aplicarPerfil(perfil, modsOverride = null) {
+        if (!perfil) return this;
+        this.profile = perfil;
+        this.profileId = perfil.id || this.profileId;
+        this.nombre = perfil.nombre || this.nombre;
+        this.apodo = perfil.apodo || '';
+        this.numero = perfil.numero || this.numero;
+        this.puesto = perfil.puesto || this.puesto;
+        this.pierna = perfil.pierna || 'DERECHA';
+        this.estiloIA = perfil.estiloIA || this.estiloIA;
+        if (perfil.skin) this.skin = perfil.skin;
+        this.atributos = perfil.atributos;
+        this.rasgos = perfil.rasgos;
+        const mods = modsOverride || perfil.mods || null;
+        this.attrMods = mods;
+        if (mods) {
+            if (!this.isGK) {
+                const kStarExtra = !this.isHuman && this.kEstrellas ? this.kEstrellas : 1;
+                this.mobilityMultiplier = this._baseMobilityMultiplier * kStarExtra * (mods.velocidad || 1);
+            } else {
+                this.gkReaction = this._baseGkReaction * (mods.reaccionArquero || 1);
+            }
+        }
+        return this;
     }
 
     update(dt, ball, allPlayers) {
@@ -144,12 +189,7 @@ export class Jugador {
     // Decide qué animación mostrar: dirección visual (con histéresis para que no
     // parpadee en diagonales), si corre y a qué ritmo mueve las piernas.
     _updateAnimation(dt) {
-        const speed = this.vel.length();
-        // Histeresis para evitar que la animación de caminar entre/salga de
-        // "moving" cuando la velocidad oscila alrededor del umbral (algo muy
-        // frecuente al frenar, colisionar o quedar contra una pared).
-        // Sin esto el frame se reinicia continuamente y visualmente parece
-        // que el jugador vibra aunque su posición sea estable.
+        const speed = Math.hypot(this.vel.x, this.vel.y);
         const wasMoving = !!this.moving;
         const startMoveSpeed = 0.30;
         const keepMoveSpeed = 0.12;
@@ -168,7 +208,6 @@ export class Jugador {
         if (this.animDir === 'side' && ax > 0.05) this.flipX = this.facing.x < 0;
 
         if (this.moving) {
-            // más rápido el paso cuanto más rápido corre
             const period = 0.30 / Math.max(speed, 0.8);
             this.animTimer += dt;
             while (this.animTimer >= period) {
@@ -188,18 +227,22 @@ export class Jugador {
             this.aiSprintResting = false;
             return;
         }
-        const stamDrainMod = (this.attrMods && this.attrMods.stamina) || 1;
+        const mods = this.attrMods;
+        const stamDrainMod = (mods && mods.stamina) || 1;
+        const recovBonus = mods && stamDrainMod < 1 ? 1 + (1 - stamDrainMod) * 0.35 : 1;
         if (this.sprinting) {
             this.stamina = Math.max(0, this.stamina - CONFIG.STAMINA_SPRINT_DRAIN * dt * (this.diff ? this.diff.staminaDrain : 1) * stamDrainMod);
         } else if (!this.isHuman) {
-            // Los compañeros de IA trotan sin gastar sprint y recuperan energía
-            // hasta el 75%; el sprint vuelve a habilitarse recién allí.
-            this.stamina = Math.min(CONFIG.STAMINA_MAX, this.stamina + CONFIG.STAMINA_RECOVERY * dt * (this.diff ? this.diff.staminaRecover : 1));
+            this.stamina = Math.min(CONFIG.STAMINA_MAX, this.stamina + CONFIG.STAMINA_RECOVERY * dt * (this.diff ? this.diff.staminaRecover : 1) * recovBonus);
             if (this.stamina >= (this.diff ? Math.min(75, this.diff.restBelow + 25) : 75)) this.aiSprintResting = false;
-        } else if (!this.moving || this.vel.length() < CONFIG.PLAYER_SPEED * 0.8) {
-            this.stamina = Math.min(CONFIG.STAMINA_MAX, this.stamina + CONFIG.STAMINA_RECOVERY * dt);
         } else {
-            this.stamina = Math.min(CONFIG.STAMINA_MAX, this.stamina + CONFIG.STAMINA_RECOVERY * 0.12 * dt);
+            const speedSq = this.vel.x * this.vel.x + this.vel.y * this.vel.y;
+            const walkThreshSq = (CONFIG.PLAYER_SPEED * 0.8) * (CONFIG.PLAYER_SPEED * 0.8);
+            if (!this.moving || speedSq < walkThreshSq) {
+                this.stamina = Math.min(CONFIG.STAMINA_MAX, this.stamina + CONFIG.STAMINA_RECOVERY * dt * recovBonus);
+            } else {
+                this.stamina = Math.min(CONFIG.STAMINA_MAX, this.stamina + CONFIG.STAMINA_RECOVERY * 0.12 * dt * recovBonus);
+            }
         }
     }
 
@@ -211,21 +254,25 @@ export class Jugador {
         if (this.keys.right) dx += 1;
 
         if (dx !== 0 || dy !== 0) {
-            const len = Math.hypot(dx, dy);
-            dx /= len; dy /= len;
+            if (dx !== 0 && dy !== 0) {
+                dx *= 0.70710678;
+                dy *= 0.70710678;
+            }
+            const mods = this.attrMods;
+            const controlMod = (mods && mods.control) || 1;
+            const accelMod = (mods && mods.aceleracion) || 1;
             const canSprint = this.keys.shift && this.stamina > 1;
             const fatigue = 0.70 + 0.30 * (this.stamina / CONFIG.STAMINA_MAX);
-            const possessionSlowdown = this.hasBall ? 0.78 : 1.0;
+            const possessionSlowdown = this.hasBall ? Math.max(0.74, Math.min(0.83, 0.78 * controlMod)) : 1.0;
             const sprintScale = Math.min(1.0, this.sprintMultiplier) * 0.96;
             let speed = (canSprint ? CONFIG.PLAYER_SPRINT * sprintScale : CONFIG.PLAYER_SPEED) * this.mobilityMultiplier * fatigue * possessionSlowdown;
             if (this.hitSlow > 0) speed *= 0.48;
             this.sprinting = canSprint && this.hitSlow <= 0;
             const desiredX = dx * speed;
             const desiredY = dy * speed;
-            // Si la orden va contra la inercia (frenar o girar), responder mucho más rápido.
-            // Antes el lerp era tan lento que contra la línea de fondo parecía que no frenaba.
             const reversing = this.vel.x * desiredX + this.vel.y * desiredY < 0;
-            const response = reversing ? 0.62 : (canSprint ? 0.34 : 0.28);
+            const baseResp = canSprint ? 0.34 : 0.28;
+            const response = reversing ? 0.62 : Math.max(0.22, Math.min(0.46, baseResp * accelMod));
             this.vel.x += (desiredX - this.vel.x) * response;
             this.vel.y += (desiredY - this.vel.y) * response;
             this.facing.set(dx, dy);
@@ -244,36 +291,37 @@ export class Jugador {
         this.slideTimer -= dt;
         this.pos.x += this.facing.x * CONFIG.SLIDE_SPEED;
         this.pos.y += this.facing.y * CONFIG.SLIDE_SPEED;
-        // Evita que la barrida termine en la tribuna (fuera de la cancha).
         this._clampToField();
 
-        // Si la barrida toca la pelota en cualquier momento del recorrido, se la sacás al rival
-        // (o la recuperás si estaba suelta). Ya no hay azar ni hay que esperar al final.
-        if (ball && !this.hasBall && ball.kickCooldown <= 0 && (ball.z || 0) <= CONFIG.CONTROL_Z &&
-            this.pos.distanceTo(ball.pos) <= CONFIG.SLIDE_HIT_RANGE) {
-            const dueno = ball.owner;
-            // Al arquero con la pelota en las manos no se le quita.
-            if (!dueno || (dueno !== this && dueno.team !== this.team && !dueno.isGK)) {
-                if (dueno) {
-                    dueno.hasBall = false;
-                    // El dueño anterior recibe un pequeño empujón
-                    const away = dueno.pos.directionTo(this.pos).normalize();
-                    dueno.vel.x -= away.x * 1.8;
-                    dueno.vel.y -= away.y * 1.8;
-                    dueno.hitSlow = Math.max(dueno.hitSlow, 0.28);
-                }
-                ball.owner = this;
-                this.hasBall = true;
-                ball.vel.set(0, 0);
-                ball.passDrag = null;
-                ball.passTeam = null;
-                const st = this._stats || ball._stats;
-                if (st) {
-                    if (!this._slideWonBall) {
-                        this._slideWonBall = true;
-                        st.registrarBarridaExitosa({ jugador: this });
+        if (ball && !this.hasBall && ball.kickCooldown <= 0 && (ball.z || 0) <= CONFIG.CONTROL_Z) {
+            const sdx = ball.pos.x - this.pos.x;
+            const sdy = ball.pos.y - this.pos.y;
+            const hitRange = CONFIG.SLIDE_HIT_RANGE * ((this.attrMods && this.attrMods.ultimoHombre) ? 1.04 : 1);
+            if (sdx * sdx + sdy * sdy <= hitRange * hitRange) {
+                const dueno = ball.owner;
+                if (!dueno || (dueno !== this && dueno.team !== this.team && !dueno.isGK)) {
+                    if (dueno) {
+                        dueno.hasBall = false;
+                        const adx = this.pos.x - dueno.pos.x;
+                        const ady = this.pos.y - dueno.pos.y;
+                        const alen = Math.hypot(adx, ady) || 1;
+                        dueno.vel.x -= (adx / alen) * 1.8;
+                        dueno.vel.y -= (ady / alen) * 1.8;
+                        dueno.hitSlow = Math.max(dueno.hitSlow, 0.28);
                     }
-                    st.registrarControl({ jugador: this, motivo: 'barrida' });
+                    ball.owner = this;
+                    this.hasBall = true;
+                    ball.vel.set(0, 0);
+                    ball.passDrag = null;
+                    ball.passTeam = null;
+                    const st = this._stats || ball._stats;
+                    if (st) {
+                        if (!this._slideWonBall) {
+                            this._slideWonBall = true;
+                            st.registrarBarridaExitosa({ jugador: this });
+                        }
+                        st.registrarControl({ jugador: this, motivo: 'barrida' });
+                    }
                 }
             }
         }
@@ -293,19 +341,16 @@ export class Jugador {
         const gs = CONFIG.GOAL_SOUTH;
         const ox = this.pos.x, oy = this.pos.y;
 
-        // Bandas laterales: nunca salir a la tribuna por los costados.
         this.pos.x = Math.max(f.LEFT + r, Math.min(f.RIGHT - r, this.pos.x));
 
         if (this.isGK) {
-            // El arquero puede moverse en su área / boca, sin cruzar a la tribuna.
             const northLimit = gn.lineY - 36;
             const southLimit = gs.lineY + 36;
             this.pos.y = Math.max(northLimit, Math.min(southLimit, this.pos.y));
-            // No atraviesa los postes hacia afuera de la boca.
             const goal = this.team === 'local' ? gs : gn;
             const margin = 10;
             let minX = goal.x - margin, maxX = goal.x + goal.w + margin;
-            if (this.gkSalida) {   // saliendo a buscar la pelota (o volviendo): puede cubrir todo el ancho del área
+            if (this.gkSalida) {
                 const cx = goal.x + goal.w / 2;
                 minX = Math.min(minX, cx - CONFIG.AREA_MITAD_ANCHO);
                 maxX = Math.max(maxX, cx + CONFIG.AREA_MITAD_ANCHO);
@@ -315,14 +360,10 @@ export class Jugador {
             return;
         }
 
-        // Jugadores de campo: se quedan dentro de las líneas blancas.
-        // Solo en la boca del arco se permite un poco más allá de la línea de gol
-        // (para disputar la pelota), pero NUNCA hasta la tribuna / fondo de red.
         const mouthPad = 10;
         const inNorthMouth = this.pos.x > gn.x + mouthPad && this.pos.x < gn.x + gn.w - mouthPad;
         const inSouthMouth = this.pos.x > gs.x + mouthPad && this.pos.x < gs.x + gs.w - mouthPad;
 
-        // Máximo ~18 px pasado de la línea de gol, lejos de backY (tribuna).
         const overshoot = 18;
         let minY = f.TOP + r;
         let maxY = f.BOTTOM - r;
@@ -331,7 +372,6 @@ export class Jugador {
 
         this.pos.y = Math.max(minY, Math.min(maxY, this.pos.y));
 
-        // La IA de campo no se mete en su propia red, tampoco en barrida.
         if (!this.isHuman) {
             const prof = this.aiSafeDepth;
             const safeY = this.team === 'local' ? f.BOTTOM - prof : f.TOP + prof;
@@ -340,9 +380,6 @@ export class Jugador {
         this._frenarSiChocoBorde(ox, oy);
     }
 
-    // Si el límite de la cancha nos devolvió adentro, la velocidad que empujaba
-    // hacia afuera se anula. Si no, el jugador queda "corriendo" contra la línea
-    // y parece que el control no frena.
     _frenarSiChocoBorde(ox, oy) {
         if (this.pos.x < ox - 0.01 && this.vel.x > 0) this.vel.x = 0;
         else if (this.pos.x > ox + 0.01 && this.vel.x < 0) this.vel.x = 0;
@@ -357,31 +394,28 @@ export class Jugador {
         }
         this.hasBall = false;
 
-        // El área de contacto del arquero cubre el cuerpo completo del sprite,
-        // también durante las estiradas. Los tiros rápidos se desvían o se atrapan.
         if (this.isGK) {
             const diving = this.gkAction.startsWith('dive');
-            const reach = this.diff ? this.diff.gk.reach : 1;
+            const reachDiff = this.diff ? this.diff.gk.reach : 1;
+            const reachAttr = (this.attrMods && this.attrMods.alcanceArquero) || 1;
+            const reach = reachDiff * reachAttr;
             const rx = (diving ? 21 : 16) * reach;
             const ry = (diving ? 16 : 13) * reach;
-            // El centro de contacto se alinea con el torso del sprite (anclado en los pies).
             const nx = (ball.pos.x - this.pos.x) / rx;
-            const ny = ((ball.pos.y - (ball.z || 0)) - (this.pos.y - 27)) / ry;   // altura incluida: un globito pasa por encima
+            const ny = ((ball.pos.y - (ball.z || 0)) - (this.pos.y - 27)) / ry;
             if (nx * nx + ny * ny <= 1.0) {
-                const speed = ball.vel.length();
-                // Tiro lento (≤ GK_ATAJA_VEL) con la pelota ya "libre": se ataja más abajo, no se rebota.
+                const speed = Math.hypot(ball.vel.x, ball.vel.y);
                 if (speed > 0.8 && (speed > CONFIG.GK_ATAJA_VEL || ball.kickCooldown > 0)) {
                     const toward = this.team === 'local' ? ball.vel.y > 0 : ball.vel.y < 0;
                     if (toward || diving) {
                         const veniaDeRival = !ball.lastTeam || ball.lastTeam !== this.team;
-                        const saveDir = new Vector2D(
-                            Math.sign(ball.pos.x - this.pos.x) * 0.34 + (this.gkDiveDir || 0) * 0.22,
-                            this.team === 'local' ? -1 : 1
-                        ).normalize();
+                        const rawX = Math.sign(ball.pos.x - this.pos.x) * 0.34 + (this.gkDiveDir || 0) * 0.22;
+                        const rawY = this.team === 'local' ? -1 : 1;
+                        const slen = Math.hypot(rawX, rawY) || 1;
                         ball.owner = null;
-                        // Rebote proporcional a la potencia del tiro que está atacando (velocidad al momento del contacto).
-                        const rebote = speed * CONFIG.GK_REBOTE_FACTOR;
-                        ball.vel.set(saveDir.x * rebote, saveDir.y * rebote);
+                        const rebMul = (this.profile && this.profile.aiProfile && this.profile.aiProfile.gkReboundMul) || 1;
+                        const rebote = speed * CONFIG.GK_REBOTE_FACTOR * rebMul;
+                        ball.vel.set((rawX / slen) * rebote, (rawY / slen) * rebote);
                         ball.kickCooldown = 10;
                         this.gkAction = 'catch';
                         this.gkActionTimer = 0.34;
@@ -392,7 +426,7 @@ export class Jugador {
                         return;
                     }
                 }
-                if (ball.kickCooldown <= 0 && ball.vel.length() <= CONFIG.GK_ATAJA_VEL && (ball.z || 0) <= CONFIG.CONTROL_Z + 6) {
+                if (ball.kickCooldown <= 0 && speed <= CONFIG.GK_ATAJA_VEL && (ball.z || 0) <= CONFIG.CONTROL_Z + 6) {
                     const towardGK = this.team === 'local' ? ball.vel.y > 0.35 : ball.vel.y < -0.35;
                     const atajadaAtrapada = ball.lastTeam && ball.lastTeam !== this.team && (towardGK || speed > 1.1);
                     ball.owner = this;
@@ -409,11 +443,10 @@ export class Jugador {
             }
         }
 
-        // Intercepción: un pase rival en vuelo que pasa por donde estoy parado (o por donde
-        // barro) me lo quedo. Se mira el tramo recorrido en el cuadro para que un pase
-        // rápido no "atraviese" al jugador. Los primeros cuadros después del pase no cuentan.
         if (!this.isGK && this.hitStun <= 0 && ball.kickCooldown <= 14 && (ball.z || 0) <= CONFIG.CONTROL_Z && ball.esPaseRival(this.team)) {
-            const alcance = this.isSliding ? Math.max(CONFIG.INTERCEPT_RANGE, CONFIG.SLIDE_HIT_RANGE) : CONFIG.INTERCEPT_RANGE;
+            const interceptBonus = (this.attrMods && this.attrMods.interceptor) ? 1.07 : 1;
+            const baseInter = CONFIG.INTERCEPT_RANGE * interceptBonus;
+            const alcance = this.isSliding ? Math.max(baseInter, CONFIG.SLIDE_HIT_RANGE) : baseInter;
             if (ball.distanciaATramo(this.pos) <= alcance) {
                 ball.owner = this;
                 this.hasBall = true;
@@ -435,15 +468,19 @@ export class Jugador {
         if (ball.kickCooldown > 0) return;
         if (this.isSliding) return;
 
-        // Pelota por el aire: a la altura de la cabeza se cabecea; recién baja (CONTROL_Z) se controla.
         if (!this.isGK && this._cabecear(ball)) return;
 
-        const dist = this.pos.distanceTo(ball.pos);
-        const ballSpeed = ball.vel.length();
+        const bdx = ball.pos.x - this.pos.x;
+        const bdy = ball.pos.y - this.pos.y;
+        const distSq = bdx * bdx + bdy * bdy;
+        if (distSq >= CONFIG.POSSESSION_RANGE * CONFIG.POSSESSION_RANGE) return;
+
+        const dist = Math.sqrt(distSq);
+        const ballSpeed = Math.hypot(ball.vel.x, ball.vel.y);
         const z = ball.z || 0;
-        // Un pase elevado que baja llega con más velocidad que una pelota rodando: se amortigua con el pecho.
-        const bajando = z > 0 && ball.vz <= 0 && ballSpeed < 7.5;
-        if (z <= CONFIG.CONTROL_Z && dist < CONFIG.POSSESSION_RANGE && (ballSpeed < 4.0 || bajando)) {
+        const controlMod = (this.attrMods && this.attrMods.control) || 1;
+        const bajando = z > 0 && ball.vz <= 0 && ballSpeed < 7.5 * controlMod;
+        if (z <= CONFIG.CONTROL_Z && (ballSpeed < 4.0 * controlMod || bajando)) {
             if (ball.owner) {
                 const ownerDist = ball.owner.pos.distanceTo(ball.pos);
                 if (dist >= ownerDist - 2) return;
@@ -455,20 +492,22 @@ export class Jugador {
         }
     }
 
-    // Cabezazo: la pelota pasa a la altura de la cabeza (HEAD_Z_MIN..HEAD_Z_MAX) y el jugador está debajo.
-    // El pase elevado de un compañero NO se cabecea: se deja bajar para controlarlo. Devuelve true si cabeceó.
     _cabecear(ball) {
         const z = ball.z || 0;
         if (z < CONFIG.HEAD_Z_MIN || z > CONFIG.HEAD_Z_MAX) return false;
         if (this.headCooldown > 0 || this.hitStun > 0 || this.frozen) return false;
         if (ball.owner) return false;
-        if (ball.lastTeam === this.team) return false;          // pelota propia en el aire: se controla, no se cabecea
-        if (this.pos.distanceTo(ball.pos) > CONFIG.HEAD_RANGE) return false;
+        if (ball.lastTeam === this.team) return false;
+        const tieneCab = !!(this.attrMods && this.attrMods.cabezazo);
+        const headRange = CONFIG.HEAD_RANGE * (tieneCab ? 1.08 : 1);
+        const hdx = ball.pos.x - this.pos.x;
+        const hdy = ball.pos.y - this.pos.y;
+        if (hdx * hdx + hdy * hdy > headRange * headRange) return false;
+
         const attackDir = this.team === 'local' ? -1 : 1;
-        // Siempre hacia adelante (nadie se la mete en contra cabeceando): el humano elige el costado con su mirada.
-        let dx = this.isHuman ? this.facing.x * 0.55 : (Math.random() - 0.5) * 0.9;
-        const dir = new Vector2D(dx, attackDir).normalize();
-        const headPower = CONFIG.HEAD_POWER * (0.9 + Math.random() * 0.2);
+        const dx = this.isHuman ? this.facing.x * 0.55 : (Math.random() - 0.5) * 0.9;
+        const dir = this._tmpDir.set(dx, attackDir).normalize();
+        const headPower = CONFIG.HEAD_POWER * (0.9 + Math.random() * 0.2) * (tieneCab ? 1.05 : 1);
         ball.kick(dir, headPower, CONFIG.HEAD_VZ, this.team);
         ball.kickCooldown = 8;
         this.facing.copy(dir);
@@ -485,7 +524,6 @@ export class Jugador {
         return true;
     }
 
-    // ESPACIO: mantener para cargar el tiro; sin pelota, barrer.
     actionSpace(ball) {
         if (this.frozen || !this.isHuman) return;
         if (this.hasBall && ball.owner === this) {
@@ -495,7 +533,6 @@ export class Jugador {
         }
     }
 
-    // Botón TIRO (táctil): solo carga/dispara. Sin pelota no hace nada (no barre).
     actionShoot(ball) {
         if (this.frozen || !this.isHuman) return;
         if (this.hasBall && ball.owner === this && !this.shotCharging) {
@@ -504,7 +541,6 @@ export class Jugador {
         }
     }
 
-    // Botón BARRER (táctil): solo barre (gasta resistencia). Con pelota no hace nada (no tira).
     actionSlide(ball) {
         if (this.frozen || !this.isHuman) return;
         if (this.puedeBarrer()) this.barrida();
@@ -516,14 +552,10 @@ export class Jugador {
         this.shotCharging = false;
         this.shotCharge = 0;
         if (!this.frozen && this.hasBall && ball.owner === this) {
-            // Un toque rápido da un tiro controlado; mantener hasta el máximo
-            // aumenta progresivamente la potencia hasta un 35%.
             this.patear(ball, 0.65 + charge * 0.70, charge);
         }
     }
 
-    // E: pase automático al compañero más cercano, sin filtros de distancia
-    // ni de orientación. La dirección apunta directamente a su posición actual.
     actionPass(ball, teammates) {
         if (this.frozen || !this.isHuman) return;
         if (!this.hasBall || ball.owner !== this) return;
@@ -531,15 +563,15 @@ export class Jugador {
         const target = this._findNearestPassTarget(teammates);
         if (!target) return;
 
-        // Apuntar desde la posición real de la pelota (no desde el centro del jugador)
-        // y anticipar ligeramente el movimiento del receptor.
-        const predictedTarget = target.pos.clone().add(target.vel || new Vector2D(0, 0), 4);
-        const dir = ball.pos.directionTo(predictedTarget).normalize();
-        const distance = ball.pos.distanceTo(predictedTarget);
-        // La fricción se aplica por frame: esta potencia aproxima el alcance
-        // necesario para que el pase llegue al compañero sin salir disparado.
+        const tvx = target.vel ? target.vel.x : 0;
+        const tvy = target.vel ? target.vel.y : 0;
+        const px = target.pos.x + tvx * 4;
+        const py = target.pos.y + tvy * 4;
+        const dx = px - ball.pos.x;
+        const dy = py - ball.pos.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const dir = this._tmpDir.set(dx / distance, dy / distance);
         const needed = Math.max(1.8, Math.min(10.0, distance * (1 - CONFIG.BALL_FRICTION) * 1.12));
-        // Pase más fuerte (PASS_POWER_BOOST): sale más rápido y frena para llegar justo al compañero.
         const paseMod = (this.attrMods && this.attrMods.pase) || 1;
         const power = Math.min(CONFIG.PASS_POWER_MAX, needed * CONFIG.PASS_POWER_BOOST * paseMod);
         ball.kick(dir, power, 0, this.team);
@@ -550,30 +582,44 @@ export class Jugador {
         (this._stats || ball._stats)?.registrarPase({ jugador: this, elevado: false });
     }
 
-    // R: pase elevado / centro. La pelota va POR EL AIRE (pasa por encima de los rivales) y pica en el
-    // compañero que está en la línea de la mirada; si no hay ninguno, cae unos 260 px más adelante.
     actionLongPass(ball, teammates) {
         if (this.frozen || !this.isHuman) return;
         if (!this.hasBall || ball.owner !== this) return;
 
-        const dir = this.facing.clone();
-        if (dir.length() < 0.1) dir.set(0, this.team === 'local' ? -1 : 1);
-        dir.normalize();
-        let distancia = 260;
+        let dirX = this.facing.x;
+        let dirY = this.facing.y;
+        const flen = Math.hypot(dirX, dirY);
+        if (flen < 0.1) {
+            dirX = 0;
+            dirY = this.team === 'local' ? -1 : 1;
+        } else {
+            dirX /= flen;
+            dirY /= flen;
+        }
+        const paseLargoMod = (this.attrMods && this.attrMods.paseLargo) || 1;
+        const alcanceMax = 430 * paseLargoMod;
+        let distancia = 260 * paseLargoMod;
         let objetivo = null, mejorDot = 0.82;
-        for (const m of (teammates || [])) {
+        for (let i = 0; teammates && i < teammates.length; i++) {
+            const m = teammates[i];
             if (!m || m === this || m.isGK || m.team !== this.team) continue;
-            const d = this.pos.distanceTo(m.pos);
-            if (d < 80 || d > 430) continue;
-            const to = this.pos.directionTo(m.pos);
-            const dot = dir.x * to.x + dir.y * to.y;
+            const mdx = m.pos.x - this.pos.x;
+            const mdy = m.pos.y - this.pos.y;
+            const d = Math.hypot(mdx, mdy);
+            if (d < 80 || d > alcanceMax) continue;
+            const dot = (dirX * mdx + dirY * mdy) / d;
             if (dot > mejorDot) { mejorDot = dot; objetivo = m; }
         }
         if (objetivo) {
-            const lead = objetivo.pos.clone().add(objetivo.vel || new Vector2D(0, 0), 10);   // pica donde va a estar
-            dir.copy(ball.pos.directionTo(lead).normalize());
-            distancia = ball.pos.distanceTo(lead);
+            const ovx = objetivo.vel ? objetivo.vel.x : 0;
+            const ovy = objetivo.vel ? objetivo.vel.y : 0;
+            const lx = objetivo.pos.x + ovx * 10 - ball.pos.x;
+            const ly = objetivo.pos.y + ovy * 10 - ball.pos.y;
+            distancia = Math.hypot(lx, ly) || 1;
+            dirX = lx / distancia;
+            dirY = ly / distancia;
         }
+        const dir = this._tmpDir.set(dirX, dirY);
         const vz = Math.min(6.2, CONFIG.LOB_VZ + distancia / 260);
         ball.lanzarElevado(dir, distancia, this.team, vz);
         this.hasBall = false;
@@ -582,25 +628,28 @@ export class Jugador {
         (this._stats || ball._stats)?.registrarPase({ jugador: this, elevado: true });
     }
 
-    // Compañero más alineado con la mirada. La distancia solo desempata.
     _findNearestPassTarget(teammates) {
         if (!teammates || teammates.length === 0) return null;
-        const face = this.facing ? this.facing.clone() : new Vector2D(0, 0);
-        const mirando = face.length() >= 0.1;
-        if (mirando) face.normalize();
+        let fx = this.facing ? this.facing.x : 0;
+        let fy = this.facing ? this.facing.y : 0;
+        const flen = Math.hypot(fx, fy);
+        const mirando = flen >= 0.1;
+        if (mirando) { fx /= flen; fy /= flen; }
         let best = null;
         let bestDot = -Infinity;
         let bestDist = Infinity;
-        for (const teammate of teammates) {
+        for (let i = 0; i < teammates.length; i++) {
+            const teammate = teammates[i];
             if (!teammate || teammate === this || teammate.isGK || teammate.team !== this.team) continue;
-            const distance = this.pos.distanceTo(teammate.pos);
+            const tdx = teammate.pos.x - this.pos.x;
+            const tdy = teammate.pos.y - this.pos.y;
+            const distance = Math.hypot(tdx, tdy);
             if (distance < 1) continue;
             if (!mirando) {
                 if (distance < bestDist) { bestDist = distance; best = teammate; }
                 continue;
             }
-            const to = this.pos.directionTo(teammate.pos);
-            const dot = face.x * to.x + face.y * to.y;
+            const dot = (fx * tdx + fy * tdy) / distance;
             if (dot > bestDot + 0.02 || (Math.abs(dot - bestDot) <= 0.02 && distance < bestDist)) {
                 bestDot = dot;
                 bestDist = distance;
@@ -612,19 +661,50 @@ export class Jugador {
 
     patear(ball, powerMultiplier = 1, charge = 0) {
         if (!this.hasBall || ball.owner !== this) return;
-        // Asistencia suave de puntería: corrige tiros muy desviados hacia el arco rival
-        // sin quitarle al jugador el control de la dirección elegida.
-        const goal = new Vector2D(CONFIG.WIDTH / 2,
-            this.team === 'local' ? CONFIG.GOAL_NORTH.y + CONFIG.GOAL_NORTH.h / 2
-                                  : CONFIG.GOAL_SOUTH.y + CONFIG.GOAL_SOUTH.h / 2);
-        const goalDir = this.pos.directionTo(goal).normalize();
-        const aimDir = this.facing.clone();
-        if (aimDir.length() < 0.1) aimDir.copy(goalDir);
-        aimDir.normalize();
-        const assistedDir = aimDir.scale(0.32).add(goalDir, 0.68).normalize();
-        // Cuanto más cargado el tiro, más se eleva: al máximo puede pasar por encima del travesaño.
+        const goalX = CONFIG.WIDTH / 2;
+        const goalY = this.team === 'local'
+            ? CONFIG.GOAL_NORTH.y + CONFIG.GOAL_NORTH.h / 2
+            : CONFIG.GOAL_SOUTH.y + CONFIG.GOAL_SOUTH.h / 2;
+        let gdx = goalX - this.pos.x;
+        let gdy = goalY - this.pos.y;
+        const glen = Math.hypot(gdx, gdy) || 1;
+        gdx /= glen;
+        gdy /= glen;
+
+        let ax = this.facing.x;
+        let ay = this.facing.y;
+        const alen = Math.hypot(ax, ay);
+        if (alen < 0.1) { ax = gdx; ay = gdy; }
+        else { ax /= alen; ay /= alen; }
+
+        const mods = this.attrMods;
+        const precisionMod = (mods && mods.precision) || 1;
+        // Mayor precisión = leve mejor ajuste hacia los tres palos sin quitar dirección elegida
+        let goalWeight = Math.max(0.64, Math.min(0.73, 0.68 + (precisionMod - 1) * 0.45));
+        let footPowerFactor = 1.0;
+
+        // Pierna dominante sutil (solo cuando hay perfil personalizado y no es ambidiestro)
+        if (this.profile && this.pierna !== 'AMBAS' && !(mods && mods.ambidiestro)) {
+            const crossX = this.team === 'local' ? ax : -ax;
+            const esPerfilNatural =
+                (this.pierna === 'DERECHA' && crossX >= -0.25) ||
+                (this.pierna === 'IZQUIERDA' && crossX <= 0.25);
+            if (esPerfilNatural) {
+                goalWeight = Math.min(0.74, goalWeight + 0.012);
+            } else {
+                footPowerFactor = 0.98;
+            }
+        }
+
+        const aimWeight = 1 - goalWeight;
+        let sx = ax * aimWeight + gdx * goalWeight;
+        let sy = ay * aimWeight + gdy * goalWeight;
+        const slen = Math.hypot(sx, sy) || 1;
+        const assistedDir = this._tmpDir.set(sx / slen, sy / slen);
+
         const vz = CONFIG.SHOT_VZ_MIN + (CONFIG.SHOT_VZ_MAX - CONFIG.SHOT_VZ_MIN) * charge;
-        const tiroMod = ((this.attrMods && this.attrMods.tiro) || 1) * (this._clutchActivo ? 1.05 : 1);
+        const baseTiroMod = mods ? (mods.potencia ? (mods.tiro + mods.potencia) * 0.5 : (mods.tiro || 1)) : 1;
+        const tiroMod = baseTiroMod * footPowerFactor * (this._clutchActivo ? 1.05 : 1);
         const shotPower = CONFIG.KICK_POWER * powerMultiplier * tiroMod;
         ball.lastShotFromY = this.pos.y;
         ball.kick(assistedDir, shotPower, vz, this.team);
@@ -640,27 +720,22 @@ export class Jugador {
         }
     }
 
-    // Gasto de resistencia de una barrida (la IA rival lo paga según su perfil de dificultad).
     costoBarrida() {
         if (this._arcadeFuria) return 0;
         return CONFIG.SLIDE_STAMINA_COST * (this.diff ? this.diff.staminaDrain : 1);
     }
 
-    // ¿Una barrida lanzada ahora llega a la pelota del rival, y rápido? Simula el recorrido del barredor
-    // (rumbo fijo) contra el de la pelota (va pegada al rival, que sigue con su velocidad actual). Solo
-    // se acepta si el contacto ocurre en pocos cuadros (ALIADO_BARRIDA_MAX_FRAMES): cuanto más tarda,
-    // más tiempo tiene el rival de pasar, tirar o cambiar de rumbo (medido: ≤8 cuadros ≈ 85 % de acierto,
-    // 13+ cuadros ≈ 11 %). Devuelve el rumbo {x, y} o null si no hay una chance clara. Solo lo usan los
-    // compañeros de IA.
     rumboBarridaSegura(owner, ball, dt) {
         const frames = Math.min(
             Math.max(1, Math.round(CONFIG.SLIDE_DURATION / Math.max(dt, 1e-3))),
             CONFIG.ALIADO_BARRIDA_MAX_FRAMES);
         const golpe = CONFIG.SLIDE_HIT_RANGE * CONFIG.ALIADO_BARRIDA_MARGEN;
+        const golpeSq = golpe * golpe;
         const ov = owner.vel || { x: 0, y: 0 };
         let mejor = null, mejorF = Infinity;
-        // Prueba el rumbo directo a la pelota y apuntando adelante de ella (según hacia dónde corre el rival).
-        for (const lead of [0, 6, 12]) {
+        const leads = [0, 6, 12];
+        for (let li = 0; li < 3; li++) {
+            const lead = leads[li];
             const ax = ball.pos.x + ov.x * lead - this.pos.x;
             const ay = ball.pos.y + ov.y * lead - this.pos.y;
             const m = Math.hypot(ax, ay) || 1;
@@ -668,8 +743,9 @@ export class Jugador {
             let px = this.pos.x, py = this.pos.y;
             for (let f = 1; f <= frames && f < mejorF; f++) {
                 px += dx * CONFIG.SLIDE_SPEED; py += dy * CONFIG.SLIDE_SPEED;
-                const d = Math.hypot(px - (ball.pos.x + ov.x * f), py - (ball.pos.y + ov.y * f));
-                if (d <= golpe) { mejorF = f; mejor = { x: dx, y: dy }; break; }
+                const ddx = px - (ball.pos.x + ov.x * f);
+                const ddy = py - (ball.pos.y + ov.y * f);
+                if (ddx * ddx + ddy * ddy <= golpeSq) { mejorF = f; mejor = { x: dx, y: dy }; break; }
             }
         }
         return mejor;

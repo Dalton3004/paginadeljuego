@@ -17,6 +17,7 @@
  */
 
 import { describirFormaEquipo } from './forma.js';
+import { obtenerPlantelPerfiles } from '../assets/jugadores.js';
 
 export function construirDatosPrePartido({
     enLinea = false,
@@ -165,6 +166,36 @@ export function construirDatosPrePartido({
         ? `${climaCfg.icono || '☀'} ${climaCfg.nombre || 'DÍA SOLEADO'}`
         : '☀ DÍA SOLEADO';
 
+    // 6) Duelo de figuras individuales del partido
+    const elegirEstrella = (eqId) => {
+        const pl = obtenerPlantelPerfiles(eqId);
+        if (!pl || !pl.length) return null;
+        let mejor = pl[0];
+        for (let i = 1; i < pl.length; i++) {
+            if (pl[i].media > mejor.media || (pl[i].media === mejor.media && pl[i].slot === 0)) {
+                mejor = pl[i];
+            }
+        }
+        return {
+            id: mejor.id,
+            nombre: mejor.nombre,
+            apodo: mejor.apodo,
+            numero: mejor.numero,
+            puesto: mejor.puesto,
+            media: mejor.media,
+        };
+    };
+    const figL = elegirEstrella(idL);
+    const figR = elegirEstrella(idR);
+    const dueloFiguras =
+        figL && figR
+            ? {
+                  local: figL,
+                  rival: figR,
+                  textoCorto: `⚔ FIGURAS: ${figL.nombre} (${figL.media}) vs ${figR.nombre} (${figR.media})`,
+              }
+            : null;
+
     const duracionRecomendada = enLinea ? 2.5 : esFinal ? 4.2 : esCompleta ? 3.6 : 2.3;
 
     return {
@@ -182,13 +213,16 @@ export function construirDatosPrePartido({
             puntosTabla: ptsLocal,
             rachaTexto,
             forma: descForma,
+            figura: figL,
         },
         rival: {
             id: idR,
             nombre: nomR,
             posicionTabla: posRival,
             puntosTabla: ptsRival,
+            figura: figR,
         },
+        dueloFiguras,
         rivalidad: {
             nivel: riv.nivel || 0,
             esClasico: !!riv.esClasico,

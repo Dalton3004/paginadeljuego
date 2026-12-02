@@ -8,7 +8,7 @@
  * - Resto (json de assets): sirve la copia y la refresca en segundo plano.
  * - Al activarse una versión nueva avisa a las pestañas (SW_ACTIVATED) para ofrecer recargar.
  */
-const CACHE = "chaquito-v50";
+const CACHE = "chaquito-v51";
 const RUTAS_RED = ["/api", "/socket.io", "/health", "/metrics", "/metrics.json", "/client-errors", "/admin", "/data"];
 
 function esRed(pathname) {

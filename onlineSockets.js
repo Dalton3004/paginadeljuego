@@ -2,7 +2,7 @@
  * Handlers Socket.IO del online (matchmaking, salas, presencia, input).
  */
 import { cuentaDe } from "./persistencia.js";
-import { VERSION_JUEGO } from "./config.js";
+import { VERSION_JUEGO, PLAYER_DATA_VERSION } from "./config.js";
 import {
     cuentaPorSocket, nombrePorSocket, equipoDe, salaDe, salas, codigoPrivadoDe,
     salaPrivadaPorCodigo, cola, enCola, equipoValido, presenciaPorNombre,
@@ -57,7 +57,7 @@ export function inputValido(data) {
 
 export function registerOnlineSockets(io) {
   io.on("connection", (socket) => {
-    socket.emit("servidor_info", { version: VERSION_JUEGO });
+    socket.emit("servidor_info", { version: VERSION_JUEGO, playerDataVersion: PLAYER_DATA_VERSION });
 
     socket.on("presencia_hello", async (data, ack) => {
         if (!socketRate(socket, "presencia_hello", 4)) {

@@ -7,6 +7,7 @@ import { CarreraStore } from './career/store.js';
 import { aplicarClasesAccesibilidadDOM } from './career/accesibilidad.js';
 import { HistorialLocalStore } from './perfil.js';
 import { kitDeJugador } from './assets/skins.js';
+import { QualityManager } from './client/calidad.js';
 import { resolverCamisetasPartido } from './assets/kits_alternativos.js';
 import { EQUIPOS } from './assets/equipos.js';
 // CONFIG / EstadoPartido / GestorPartido etc. via sim side-effect globals
@@ -584,6 +585,7 @@ export class Game {
             golesOtro,
             penales: this._resultadoPenales,
             golesDetalle: (serial && serial.goles) || [],
+            jugadoresPartido: (serial && serial.jugadores) || [],
             figura: (serial && serial.figura) || null,
             impactoLiga: impLiga,
             infoCopa: resCopa,
@@ -632,7 +634,7 @@ export class Game {
         // Tácticas: el jugador elige la formación de su equipo; el rival sortea la suya (casi siempre equilibrada).
         const tacLocal = TACTICAS[(this.seleccion && this.seleccion.tactica)] || TACTICAS.equilibrada;
         const r = Math.random();
-        const tacRival = TACTICAS[r < 0.55 ? 'equilibrada' : (r < 0.80 ? 'ofensiva' : 'defensiva')];
+        const tacRival = TACTICAS[r < 0.50 ? 'equilibrada' : (r < 0.74 ? 'ofensiva' : (r < 0.92 ? 'defensiva' : 'caos'))];
         const [l0, l1, l2] = tacLocal.f;
         const [r0, r1, r2] = tacRival.f;
         this.tacticaRival = tacRival.id;
@@ -672,13 +674,17 @@ export class Game {
         const kLocal = factorEstrellas(estLocal);
         for (const p of this.players) {
             const eq = p.team === 'local' ? eqLocal : eqRival;
-            if (!p.isGK && eq) {
-                p.kitName = kitDeJugador(eq.kit, p.mobilityId);
+            if (eq) {
+                p.kitName = p.isGK
+                    ? kitDeJugador(eq.kit, p.mobilityId, true)
+                    : kitDeJugador(eq.kit, p.mobilityId, false);
                 p.kitEquipo = eq.kit;
                 p.altKitTint =
-                    p.team === 'local'
+                    !p.isGK && p.team === 'local'
                         ? (kitsRes.localAlt && kitsRes.localInfo ? kitsRes.localInfo.tint : null)
-                        : (kitsRes.rivalAlt && kitsRes.rivalInfo ? kitsRes.rivalInfo.tint : null);
+                        : !p.isGK
+                        ? (kitsRes.rivalAlt && kitsRes.rivalInfo ? kitsRes.rivalInfo.tint : null)
+                        : null;
             } else {
                 p.altKitTint = null;
             }
@@ -688,7 +694,11 @@ export class Game {
             else if (p.isGK) p.diff = gkLocal;
             else if (!p.isHuman) p.mobilityMultiplier *= kLocal;   // compañeros de IA: según las estrellas del equipo
             if (!p.isHuman) p.kEstrellas = p.team === 'local' ? kLocal : factorEstrellas(estRival);
-            if (!p.isGK) p.tacticaAvance = (p.team === 'local' ? tacLocal : tacRival).avance;
+            if (!p.isGK) {
+                const tacEquipo = p.team === 'local' ? tacLocal : tacRival;
+                p.tacticaAvance = tacEquipo.avance;
+                p.tacticaCfg = tacEquipo;
+            }
         }
         this.ball = new Pelota(cx, cy);
         this.gestor = new GestorPartido(this.ball, this.players, {
@@ -841,12 +851,19 @@ export class Game {
         if (!this.lastTime) this.lastTime = timestamp;
         let delta = timestamp - this.lastTime;
         this.lastTime = timestamp;
-        // Un tab en segundo plano dispara un delta enorme. Sin tope, el while
-        // simula cientos de cuadros de una y el partido queda congelado.
         if (!(delta > 0)) delta = 0;
+        if (!this._calidadGrafica) {
+            this._calidadGrafica = new QualityManager({
+                modoInicial: (this.prefs && this.prefs.graphicsQuality) || 'auto',
+            });
+        } else if (this.prefs && this.prefs.graphicsQuality) {
+            this._calidadGrafica.setModo(this.prefs.graphicsQuality);
+        }
+        this._calidadGrafica.registrarFrame(delta);
         if (delta > 250) delta = 250;
         this.accumulator += delta;
         let steps = 0;
+        const tSim0 = typeof performance !== 'undefined' ? performance.now() : 0;
         try {
             while (this.accumulator >= this.frameTime && steps < 5) {
                 this.update(this.frameTime / 1000);
@@ -856,8 +873,15 @@ export class Game {
         } catch (err) {
             console.error('[loop]', err);
         }
+        if (typeof performance !== 'undefined') {
+            this._calidadGrafica.simMs = performance.now() - tSim0;
+        }
         if (this.accumulator > this.frameTime) this.accumulator = 0;
+        const tRnd0 = typeof performance !== 'undefined' ? performance.now() : 0;
         try { this.render(); } catch (err) { console.error('[render]', err); }
+        if (typeof performance !== 'undefined') {
+            this._calidadGrafica.renderMs = performance.now() - tRnd0;
+        }
         requestAnimationFrame(t => this.loop(t));
     }
 

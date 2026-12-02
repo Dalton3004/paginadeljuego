@@ -1039,3 +1039,296 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* ---------- 8. Selector de Plantel y Ficha de Jugador (v51) ---------- */
+.ts-squad-mini {
+    margin-top: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(95, 216, 208, 0.45);
+    background: rgba(8, 22, 44, 0.88);
+    color: var(--accent-cyan);
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    z-index: 3;
+}
+
+.ts-squad-mini:hover {
+    background: rgba(20, 56, 102, 0.96);
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+
+.mc-player-chip.is-interactive {
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.mc-player-chip.is-interactive:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-gold);
+}
+
+.pc-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(3, 8, 18, 0.84);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.pc-modal-overlay[hidden] {
+    display: none !important;
+}
+
+.pc-modal-dialog {
+    width: min(860px, 100%);
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(168deg, rgba(14, 31, 62, 0.98) 0%, rgba(6, 14, 28, 0.99) 100%);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+    padding: 18px;
+    color: var(--text-primary);
+}
+
+.pc-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 14px;
+}
+
+.pc-club-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.pc-club-head img {
+    width: 40px;
+    height: 46px;
+    object-fit: contain;
+}
+
+.pc-club-select {
+    background: rgba(8, 20, 42, 0.95);
+    color: var(--text-primary);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-family: var(--font-ui);
+    font-weight: 800;
+    font-size: var(--fs-small);
+}
+
+.pc-roster-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.pc-roster-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: rgba(11, 25, 48, 0.78);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+}
+
+.pc-roster-tab.active {
+    border-color: var(--accent-gold);
+    background: rgba(34, 62, 112, 0.92);
+    box-shadow: 0 0 0 1px rgba(255, 204, 0, 0.35);
+}
+
+.pc-roster-tab canvas {
+    width: 34px;
+    height: 48px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.pc-roster-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.pc-roster-meta strong {
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pc-roster-meta small {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    color: var(--text-secondary);
+}
+
+.pc-card-grid {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.pc-hero-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-default);
+    background: radial-gradient(circle at 50% 35%, rgba(44, 92, 168, 0.38), rgba(7, 16, 32, 0.92));
+}
+
+.pc-hero-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-display);
+    font-size: var(--fs-h3);
+    color: var(--accent-gold);
+}
+
+.pc-sprite-big {
+    width: 112px;
+    height: 156px;
+    margin: 6px 0;
+    image-rendering: pixelated;
+}
+
+.pc-player-name {
+    font-family: var(--font-display);
+    font-size: var(--fs-h2);
+    margin: 2px 0 0;
+}
+
+.pc-player-nick {
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    color: var(--accent-cyan);
+    font-weight: 700;
+    margin: 2px 0 8px;
+}
+
+.pc-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.pc-bio-quote {
+    margin: 0 0 12px;
+    padding: 9px 12px;
+    border-left: 3px solid var(--accent-gold);
+    background: rgba(12, 28, 54, 0.72);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    color: var(--text-secondary);
+}
+
+.pc-attrs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    margin-bottom: 12px;
+}
+
+.pc-attr-row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+}
+
+.pc-attr-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.pc-attr-bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #2ecc71);
+}
+
+.pc-attr-bar > i.elite {
+    background: linear-gradient(90deg, #f59e0b, #fde047);
+}
+
+.pc-traits-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.pc-trait-item {
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 204, 0, 0.28);
+    background: rgba(18, 36, 68, 0.65);
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+}
+
+.pc-career-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+@media (max-width: 720px) {
+    .pc-roster-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pc-card-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pc-attrs-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pc-career-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

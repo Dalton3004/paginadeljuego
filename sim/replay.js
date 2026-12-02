@@ -6,6 +6,8 @@
  * de impacto, cámara lenta opcional y transiciones suaves de entrada/salida.
  */
 
+import { PLAYER_DATA_VERSION } from '../assets/jugadores.js';
+
 function clonarJugador(j) {
     return { ...j };
 }
@@ -181,7 +183,7 @@ export class Replay {
         const entrada = {
             indice: this.goles.length,
             momentoGolT,
-            meta: meta ? { ...meta } : null,
+            meta: meta ? { playerDataVersion: PLAYER_DATA_VERSION, ...meta } : { playerDataVersion: PLAYER_DATA_VERSION },
             clip: copia,
         };
         if (this.goles.length < this.maxGoles) {

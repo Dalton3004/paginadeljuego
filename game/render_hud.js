@@ -1,6 +1,7 @@
 import { Game } from '../game.js';
 import { CarreraStore } from '../career/store.js';
 import { obtenerPaletaAccesible } from '../career/accesibilidad.js';
+import { PLAYER_RENDER_CACHE } from './render_world.js';
 // Game — HUD del partido (marcador, cartel, prematch).
 Object.assign(Game.prototype, {
     render() {
@@ -79,6 +80,13 @@ Object.assign(Game.prototype, {
         }
         if (this.gestor && (this.gestor.pausado ||
             (this.enLinea && this._menuOnline && this.gestor.estado !== EstadoPartido.FINALIZADO))) this._drawPauseMenu(ctx);
+        if (this._calidadGrafica) {
+            this._calidadGrafica.dibujarOverlayDev(ctx, {
+                fxParts: this.fx && this.fx.parts ? this.fx.parts.length : 0,
+                spriteCacheSize: PLAYER_RENDER_CACHE ? PLAYER_RENDER_CACHE.size : 0,
+                enLinea: !!this.enLinea,
+            });
+        }
     },
 
     // Flecha de dirección de tiro mientras se carga el remate,

@@ -223,14 +223,22 @@ Object.assign(Game.prototype, {
                     j.slot === 'gk'
                         ? `ATA ${a.atajada} · DEF ${a.defensa} · FUE ${a.fuerza} · PAS ${a.pase}`
                         : `VEL ${a.velocidad} · TIR ${a.tiro} · REG ${a.regate} · PAS ${a.pase} · DEF ${a.defensa}`;
+                const h = j.historial || { pj: 0, goles: 0, asistencias: 0, atajadas: 0, mvp: 0 };
+                const histLinea =
+                    h.pj > 0
+                        ? j.slot === 'gk'
+                            ? `Carrera: ${h.pj} PJ · ${h.atajadas} ataj. · ${h.mvp} MVP`
+                            : `Carrera: ${h.pj} PJ · ${h.goles}G · ${h.asistencias}A · ${h.mvp} MVP`
+                        : 'Clic para abrir ficha oficial completa';
                 return `
-                    <div class="mc-player-chip ${j.slot === 'gk' ? 'gk' : ''}">
+                    <div class="mc-player-chip is-interactive ${j.slot === 'gk' ? 'gk' : ''}" role="button" tabindex="0" data-mc-player="${escClub(j.id || '')}" data-mc-club="${escClub(f.equipo.id)}">
                         <div class="mc-player-top">
-                            <span>${escClub(j.puesto)}</span>
+                            <span>#${j.numero || 1} · ${escClub(j.puesto)}</span>
                             <em class="ui-rating-badge ${j.media >= 82 ? 'elite' : 'good'}">${j.media}</em>
                         </div>
-                        <b>${escClub(j.nombre)}</b>
+                        <b>${escClub(j.nombre)}${j.apodo ? ` <small style="font-weight:600;color:var(--accent-cyan)">"${escClub(j.apodo)}"</small>` : ''}</b>
                         <small class="mc-player-attrs">${statsLinea}</small>
+                        <small class="mc-player-attrs" style="color:var(--accent-gold)">${escClub(histLinea)}</small>
                         ${chipsRasgos ? `<div class="mc-traits-row">${chipsRasgos}</div>` : ''}
                     </div>
                 `;
@@ -543,6 +551,11 @@ Object.assign(Game.prototype, {
                 AuthStore.respaldarCarreraRemota().catch(() => null);
             }
             this._renderMiClub();
+            return;
+        }
+        const plCard = e.target.closest('[data-mc-player]');
+        if (plCard && typeof this._abrirModalPlantel === 'function') {
+            this._abrirModalPlantel(plCard.getAttribute('data-mc-club'), plCard.getAttribute('data-mc-player'));
             return;
         }
         const celBtn = e.target.closest('[data-mc-celeb]');

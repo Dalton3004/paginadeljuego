@@ -275,17 +275,32 @@ Object.assign(Game.prototype, {
         return out;
     },
 
+    _MAX_ACTIVE_SFX: 6,
+
     _playBuffer(buffer, volume) {
         const ctx = this._audioCtx;
         if (!ctx || !buffer) return null;
+        if (!this._activeVoices) this._activeVoices = new Set();
         const fire = () => {
+            if (this._activeVoices.size >= this._MAX_ACTIVE_SFX) {
+                const oldest = this._activeVoices.values().next().value;
+                if (oldest) {
+                    this._activeVoices.delete(oldest);
+                    try { oldest.stop(); } catch (e) { /* ignore */ }
+                }
+            }
             const src = ctx.createBufferSource();
             src.buffer = buffer;
             const gain = ctx.createGain();
             gain.gain.value = Math.max(0, Math.min(1, volume));
             src.connect(gain);
             gain.connect(ctx.destination);
-            try { src.start(0); } catch (e) { return null; }
+            this._activeVoices.add(src);
+            src.onended = () => {
+                this._activeVoices.delete(src);
+                try { src.disconnect(); gain.disconnect(); } catch (e) { /* ignore */ }
+            };
+            try { src.start(0); } catch (e) { this._activeVoices.delete(src); return null; }
             return src;
         };
         if (ctx.state !== 'running') {

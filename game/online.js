@@ -872,7 +872,7 @@ Object.assign(Game.prototype, {
                 ? (data.equipos && data.equipos.visitante)
                 : (data.equipos && data.equipos.local);
             const eq = this._equipo(eqId);
-            if (eq && !p.isGK) { p.kitName = kitDeJugador(eq.kit, p.mobilityId); p.kitEquipo = eq.kit; }   // los arqueros conservan su camiseta (igual que offline)
+            if (eq) { p.kitName = kitDeJugador(eq.kit, p.mobilityId, !!p.isGK); p.kitEquipo = eq.kit; }
             if (p.hasBall) dueno = p;
             lista.push(p);
         });

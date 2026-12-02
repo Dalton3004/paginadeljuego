@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { Partido } from "./partido_online.js";
 import {
     TICK_MS, SNAPSHOT_CADA, TICK_BUDGET_MS, TICK_WARN_MS, TICK_WARN_COOLDOWN_MS,
-    REVANCHA_MS, RECONNECT_MS,
+    REVANCHA_MS, RECONNECT_MS, PLAYER_DATA_VERSION,
 } from "./config.js";
 import {
     io, salas, salaDe, equipoDe, cuentaPorSocket, nombrePorSocket,
@@ -51,6 +51,7 @@ export function payloadPartidoListo(sala, rol) {
             visitante: sala.partido.equipoVisitanteId || "",
         },
         nombres: sala.partido.nombres,
+        playerDataVersion: PLAYER_DATA_VERSION,
         reconnectToken: rol === "Local" ? sala.localToken : sala.visitToken,
         reconnectMs: RECONNECT_MS,
     };

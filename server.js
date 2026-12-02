@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { Server } from "socket.io";
 
 import {
-    PORT, ROOT, VERSION_JUEGO, origenPermitido, corsOriginRespuesta, ADMIN_TOKEN,
+    PORT, ROOT, VERSION_JUEGO, PLAYER_DATA_VERSION, origenPermitido, corsOriginRespuesta, ADMIN_TOKEN,
 } from "./config.js";
 import { setIo, cola, salas, salaPrivadaPorCodigo, tickStats } from "./estado.js";
 import { setCrearSala, iniciarLoopMatchmaking } from "./matchmaking.js";
@@ -186,7 +186,7 @@ app.post("/client-errors", (req, res) => {
     res.sendStatus(204);
 });
 app.get("/api/version", (_req, res) => {
-    res.json({ ok: true, version: VERSION_JUEGO });
+    res.json({ ok: true, version: VERSION_JUEGO, playerDataVersion: PLAYER_DATA_VERSION });
 });
 app.get("/api/estado-servidor", (_req, res) => {
     res.json({

@@ -39,7 +39,8 @@ const SettingsStore = (() => {
         highContrast: false,
         fontScale: 'normal', // normal | grande
         touchScale: 'normal', // compacto | normal | grande
-        touchHandedness: 'diestro' // diestro | zurdo
+        touchHandedness: 'diestro', // diestro | zurdo
+        graphicsQuality: 'auto' // auto | alta | media | baja
     };
 
     function leer() {
@@ -86,6 +87,9 @@ const SettingsStore = (() => {
         next.sfxVolume = Math.max(0, Math.min(1, Number(next.sfxVolume) || 0));
         if (!['facil', 'normal', 'dificil'].includes(next.defaultDifficulty)) {
             next.defaultDifficulty = 'normal';
+        }
+        if (!['auto', 'alta', 'media', 'baja'].includes(next.graphicsQuality)) {
+            next.graphicsQuality = 'auto';
         }
         next.musicEnabled = !!next.musicEnabled;
         next.sfxEnabled = !!next.sfxEnabled;
@@ -542,6 +546,17 @@ const SettingsUI = (() => {
         h += '<label class="cfg-check"><input type="checkbox" id="cfg-autoreplay" ' + (p.autoReplay !== false ? 'checked' : '') + '> Repetición automática de goles</label>';
         h += '<p class="cfg-hint">Muestra la repetición tras cada gol en Solo y Liga (siempre podés ver los goles al final).</p>';
         h += '</div>';
+        const qualMode = p.graphicsQuality || 'auto';
+        h += '<div class="cfg-row">';
+        h += '<label class="cfg-field" for="cfg-quality"><span>CALIDAD GRÁFICA (PARTÍCULAS Y CLIMA)</span>';
+        h += '<select id="cfg-quality" class="cfg-select">';
+        h += '<option value="auto"' + (qualMode === 'auto' ? ' selected' : '') + '>Automática según FPS (recomendado)</option>';
+        h += '<option value="alta"' + (qualMode === 'alta' ? ' selected' : '') + '>Alta (100% efectos)</option>';
+        h += '<option value="media"' + (qualMode === 'media' ? ' selected' : '') + '>Media (equilibrada)</option>';
+        h += '<option value="baja"' + (qualMode === 'baja' ? ' selected' : '') + '>Baja (máxima fluidez)</option>';
+        h += '</select></label>';
+        h += '<p class="cfg-hint">Ajusta solo lluvia, chispas y polvo sin alterar la física del partido.</p>';
+        h += '</div>';
         h += '</section>';
 
         // ---- ACCESIBILIDAD Y CONTROLES MÓVIL (Etapa 28) ----
@@ -664,6 +679,7 @@ const SettingsUI = (() => {
         const fScaleEl = el.querySelector('#cfg-font-scale');
         const tScaleEl = el.querySelector('#cfg-touch-scale');
         const tHandEl = el.querySelector('#cfg-touch-hand');
+        const qualEl = el.querySelector('#cfg-quality');
         return {
             musicEnabled: !!(el.querySelector('#cfg-music') && el.querySelector('#cfg-music').checked),
             musicVolume: musicVol ? (parseInt(musicVol.value, 10) || 0) / 100 : 0.10,
@@ -680,6 +696,7 @@ const SettingsUI = (() => {
             fontScale: fScaleEl ? fScaleEl.value : 'normal',
             touchScale: tScaleEl ? tScaleEl.value : 'normal',
             touchHandedness: tHandEl ? tHandEl.value : 'diestro',
+            graphicsQuality: qualEl ? qualEl.value : 'auto',
         };
     }
 

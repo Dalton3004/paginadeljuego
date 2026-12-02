@@ -310,7 +310,7 @@ Object.assign(Game.prototype, {
         p.mobilityId = snapJ.mobilityId || p.mobilityId;
         const eq = this._equipo(p.team === 'rival' ? (this.seleccion && this.seleccion.rival) : (this.seleccion && this.seleccion.local));
         p.kitEquipo = snapJ.kitEquipo || (eq ? eq.kit : '');
-        p.kitName = snapJ.kitName || (!p.isGK && p.kitEquipo ? kitDeJugador(p.kitEquipo, p.mobilityId) : '');
+        p.kitName = snapJ.kitName || (p.kitEquipo ? kitDeJugador(p.kitEquipo, p.mobilityId, !!p.isGK) : '');
         p.animDir = snapJ.animDir || (p.team === 'rival' ? 'down' : 'up');
         p.animFrame = snapJ.animFrame || 0;
         p.animClock = snapJ.animClock || 0;

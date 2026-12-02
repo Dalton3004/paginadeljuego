@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Oficial de Jugadores — Liga Chaquito F8</title>
+    <style>
+        :root {
+            --bg: #071121;
+            --card: #0f213f;
+            --border: #25467a;
+            --gold: #ffcc00;
+            --cyan: #5fd8d0;
+            --txt: #f2f6ff;
+            --muted: #9eb3d4;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+            padding: 18px;
+        }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 { margin: 0; font-size: 1.35rem; color: var(--gold); }
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        button, select, input {
+            background: #10274c;
+            color: var(--txt);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 11px;
+            font-size: 0.9rem;
+        }
+        button { cursor: pointer; font-weight: 700; }
+        button.primary { background: #1d4fd0; border-color: var(--gold); color: #fff; }
+        .layout {
+            display: grid;
+            grid-template-columns: 290px minmax(0, 1fr);
+            gap: 16px;
+        }
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 10px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            margin-bottom: 6px;
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .player-item.active {
+            border-color: var(--gold);
+            background: rgba(36, 87, 201, 0.35);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .attr-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 16px;
+        }
+        label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+        .status-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+        .ok { background: rgba(46, 204, 113, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+        .warn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+        @media (max-width: 800px) {
+            .layout, .form-grid, .attr-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>⚽ Editor Oficial de Jugadores — Liga Chaquito F8</h1>
+            <small id="ed-status" style="color:var(--muted)">Cargando assets/equipos.json y assets/jugadores.json...</small>
+        </div>
+        <div class="toolbar">
+            <label style="flex-direction:row;align-items:center">
+                Importar JSON:
+                <input type="file" id="ed-import" accept=".json">
+            </label>
+            <button type="button" class="primary" id="ed-export">💾 Descargar jugadores.json</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <aside class="panel">
+            <label for="ed-club">CLUB (13 EQUIPOS)</label>
+            <select id="ed-club" style="width:100%;margin:6px 0 12px"></select>
+            <div id="ed-budget" style="margin-bottom:10px"></div>
+            <div id="ed-roster"></div>
+        </aside>
+        <main class="panel" id="ed-main">Seleccioná un jugador para editar su ficha.</main>
+    </div>
+
+    <script type="module">
+        const PRESUPUESTO = { 1: [62, 66], 2: [67, 70], 3: [72, 76], 4: [77, 81], 5: [82, 86] };
+        const ATTRS = ['velocidad','aceleracion','tiro','potencia','precision','regate','control','pase','paseLargo','fuerza','defensa','resistencia','reaccion','atajada'];
+        const ESTILOS = ['FINALIZADOR','VELOZ','GAMBETEADOR','CEREBRO','BOX_TO_BOX','TANQUE','MARCADOR','PASADOR','PRESIONADOR','CONTRAGOLPEADOR','ARQUERO_REACTIVO','ARQUERO_SALIDOR','ARQUERO_BLOQUEADOR'];
+
+        let equipos = [];
+        let data = { version: 1, jugadores: [] };
+        let clubActual = '';
+        let playerActual = '';
+
+        function mediaJugador(a, slot) {
+            if (slot === 'gk') return Math.round(a.atajada * 0.58 + a.reaccion * 0.17 + a.defensa * 0.10 + a.pase * 0.08 + a.fuerza * 0.07);
+            if (slot === 0) return Math.round(a.tiro * 0.30 + a.velocidad * 0.25 + a.regate * 0.20 + a.pase * 0.10 + a.fuerza * 0.10 + a.defensa * 0.05);
+            if (slot === 1) return Math.round(a.pase * 0.28 + a.regate * 0.22 + a.velocidad * 0.18 + a.defensa * 0.14 + a.tiro * 0.10 + a.fuerza * 0.08);
+            return Math.round(a.defensa * 0.34 + a.fuerza * 0.24 + a.pase * 0.16 + a.velocidad * 0.14 + a.regate * 0.07 + a.tiro * 0.05);
+        }
+
+        function renderSidebar() {
+            const sel = document.getElementById('ed-club');
+            sel.innerHTML = equipos.map(e => `<option value="${e.id}"${e.id === clubActual ? ' selected' : ''}>${e.nombre} (${e.estrellas}★)</option>`).join('');
+            const eq = equipos.find(e => e.id === clubActual) || equipos[0];
+            const plantel = data.jugadores.filter(j => j.equipoId === eq.id);
+            const prom = Math.round(plantel.reduce((s, j) => s + mediaJugador(j.atributos, j.slot), 0) / Math.max(1, plantel.length));
+            const [minB, maxB] = PRESUPUESTO[eq.estrellas] || [60, 90];
+            const ok = prom >= minB && prom <= maxB;
+            document.getElementById('ed-budget').innerHTML = `<span class="status-pill ${ok ? 'ok' : 'warn'}">OVR Equipo: ${prom} (Objetivo ${eq.estrellas}★: ${minB}-${maxB})</span>`;
+
+            const roster = document.getElementById('ed-roster');
+            roster.innerHTML = plantel.map(j => {
+                const ovr = mediaJugador(j.atributos, j.slot);
+                return `<div class="player-item ${j.id === playerActual ? 'active' : ''}" data-pid="${j.id}">
+                    <span><b>#${j.numero} ${j.nombre}</b> <small style="color:var(--muted)">(${j.puesto})</small></span>
+                    <strong style="color:var(--gold)">${ovr}</strong>
+                </div>`;
+            }).join('');
+        }
+
+        function renderMain() {
+            const j = data.jugadores.find(x => x.id === playerActual);
+            const main = document.getElementById('ed-main');
+            if (!j) return;
+            const ovr = mediaJugador(j.atributos, j.slot);
+            main.innerHTML = `
+                <h2 style="margin-top:0">${j.nombre} <small style="color:var(--cyan)">#${j.numero} · OVR ${ovr}</small></h2>
+                <div class="form-grid">
+                    <label>NOMBRE <input data-f="nombre" value="${j.nombre}"></label>
+                    <label>APODO <input data-f="apodo" value="${j.apodo || ''}"></label>
+                    <label>NÚMERO <input type="number" min="1" max="99" data-f="numero" value="${j.numero}"></label>
+                    <label>PIERNA
+                        <select data-f="pierna">
+                            ${['DERECHA','IZQUIERDA','AMBAS'].map(p => `<option value="${p}"${j.pierna===p?' selected':''}>${p}</option>`).join('')}
+                        </select>
+                    </label>
+                    <label>ESTILO IA
+                        <select data-f="estiloIA">
+                            ${ESTILOS.map(s => `<option value="${s}"${j.estiloIA===s?' selected':''}>${s}</option>`).join('')}
+                        </select>
+                    </label>
+                    <label>RASGOS (separados por coma) <input data-f="rasgos" value="${(j.rasgos||[]).join(', ')}"></label>
+                </div>
+                <label style="margin-bottom:14px">FRASE DE SCOUTING <input data-f="frase" value="${j.frase || ''}"></label>
+                <h3 style="margin:8px 0">Atributos (40 - 95)</h3>
+                <div class="attr-grid">
+                    ${ATTRS.map(k => `<label>${k.toUpperCase()}: <span id="lbl-${k}" style="color:var(--gold)">${j.atributos[k]}</span>
+                        <input type="range" min="40" max="95" data-attr="${k}" value="${j.atributos[k]}">
+                    </label>`).join('')}
+                </div>
+            `;
+        }
+
+        document.getElementById('ed-club').addEventListener('change', (e) => {
+            clubActual = e.target.value;
+            const first = data.jugadores.find(j => j.equipoId === clubActual);
+            playerActual = first ? first.id : '';
+            renderSidebar();
+            renderMain();
+        });
+
+        document.getElementById('ed-roster').addEventListener('click', (e) => {
+            const it = e.target.closest('[data-pid]');
+            if (!it) return;
+            playerActual = it.dataset.pid;
+            renderSidebar();
+            renderMain();
+        });
+
+        document.getElementById('ed-main').addEventListener('input', (e) => {
+            const j = data.jugadores.find(x => x.id === playerActual);
+            if (!j) return;
+            const attr = e.target.dataset.attr;
+            const f = e.target.dataset.f;
+            if (attr) {
+                j.atributos[attr] = Number(e.target.value);
+                const sp = document.getElementById('lbl-' + attr);
+                if (sp) sp.textContent = e.target.value;
+                renderSidebar();
+            } else if (f) {
+                if (f === 'numero') j.numero = Number(e.target.value) || 1;
+                else if (f === 'rasgos') j.rasgos = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                else j[f] = e.target.value;
+                renderSidebar();
+            }
+        });
+
+        document.getElementById('ed-export').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'jugadores.json';
+            a.click();
+        });
+
+        document.getElementById('ed-import').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            data = JSON.parse(await file.text());
+            const first = data.jugadores[0];
+            if (first) { clubActual = first.equipoId; playerActual = first.id; }
+            renderSidebar();
+            renderMain();
+            document.getElementById('ed-status').textContent = `Importado ${file.name} (${data.jugadores.length} jugadores). Después corré: node tools/generar_jugadores.mjs`;
+        });
+
+        async function init() {
+            try {
+                const [rEq, rJug] = await Promise.all([
+                    fetch('../assets/equipos.json'),
+                    fetch('../assets/jugadores.json')
+                ]);
+                equipos = await rEq.json();
+                data = await rJug.json();
+                clubActual = equipos[0].id;
+                const first = data.jugadores.find(j => j.equipoId === clubActual);
+                playerActual = first ? first.id : '';
+                renderSidebar();
+                renderMain();
+                document.getElementById('ed-status').textContent = `Catálogo activo: ${data.jugadores.length} jugadores (v${data.version}). Luego de exportar, ejecutá node tools/generar_jugadores.mjs`;
+            } catch (err) {
+                document.getElementById('ed-status').textContent = 'Abrilo desde el servidor local (http://localhost:3001/tools/editor_jugadores.html) o importá jugadores.json manualmente.';
+            }
+        }
+        init();
+    </script>
+</body>
+</html>

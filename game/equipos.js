@@ -3,6 +3,7 @@ import { CarreraStore } from '../career/store.js';
 import { EquipoFavoritoStore } from '../career/favorito_perfil.js';
 import { CLIMAS_ORDEN, CLIMAS_CATALOGO } from './clima.js';
 import { obtenerKitAlternativo } from '../assets/kits_alternativos.js';
+import { obtenerPerfilJugador } from '../assets/jugadores.js';
 const DIFICULTAD_ORDEN = ['facil', 'normal', 'dificil'];
 // Game — selección de equipo, rival y dificultad.
 // Mixin de Game: se carga después de la clase base y agrega estos métodos a su prototipo.
@@ -77,6 +78,11 @@ Object.assign(Game.prototype, {
     },
 
     _teamSprite(team, canvas) {
+        const capitan = typeof obtenerPerfilJugador === 'function' ? obtenerPerfilJugador(team.id, 0) : null;
+        if (capitan && typeof this._drawPlayerSpritePreview === 'function' && this.assets && this.assets.atlas && this.assets.atlas.width) {
+            this._drawPlayerSpritePreview(canvas, capitan, team);
+            return;
+        }
         const A = (typeof SPRITE_ATLAS !== 'undefined') ? SPRITE_ATLAS : null;
         const atlas = this.assets && this.assets.atlas;
         if (!A || !atlas || !atlas.width || !A.kits[team.kit]) return;
@@ -197,7 +203,7 @@ Object.assign(Game.prototype, {
                 const t = TACTICAS[id];
                 const b = document.createElement('button');
                 b.type = 'button';
-                b.className = 'ts-diff ts-diff-' + ['normal', 'dificil', 'facil'][i] + ' ts-tac' + (this.seleccion.tactica === id || (!this.seleccion.tactica && i === 0) ? ' current' : '');
+                b.className = 'ts-diff ts-diff-' + (['normal', 'dificil', 'facil', 'dificil'][i] || 'normal') + ' ts-tac' + (this.seleccion.tactica === id || (!this.seleccion.tactica && i === 0) ? ' current' : '');
                 b.dataset.tac = id;
                 b.setAttribute('aria-label', t.nombre + ': ' + t.lema);
                 b.innerHTML = '<span class="ts-diff-name">' + ((typeof window !== 'undefined' && window.esc) ? window.esc(t.nombre) : String(t.nombre).replace(/</g,'&lt;')) + '</span>'
@@ -267,6 +273,7 @@ Object.assign(Game.prototype, {
                 + '<img class="ts-badge" alt="" src="' + this._badgeURL(team) + '"></span>'
                 + '<span class="ts-name">' + team.nombre + '</span>'
                 + '<span class="ts-meta-row"><span class="ts-siglas">' + (team.siglas || '') + '</span><span class="ts-stars" aria-label="' + nEst + ' estrellas">' + estrellasTxt + '</span></span>'
+                + '<span class="ts-squad-mini" role="button" tabindex="0" data-squad-id="' + team.id + '">👥 PLANTEL</span>'
                 + (esFav ? '<span class="ts-fav-pill">★ TU CLUB</span>' : '')
                 + (esClasicoRival ? '<span class="ts-clasico-pill">🔥 CLÁSICO</span>' : '')
                 + (similar ? '<span class="ts-warn">COLORES PARECIDOS</span>' : '');
@@ -330,6 +337,10 @@ Object.assign(Game.prototype, {
 
     // Vuelve un paso atrás en la selección (3 -> 2 -> 1 -> menú).
     _teamBack() {
+        if (typeof this._fichaModalVisible === 'function' && this._fichaModalVisible()) {
+            this._cerrarModalPlantel();
+            return;
+        }
         // Online: el lobby deja oculto el menú principal, así que al volver hay que mostrarlo de nuevo
         // (antes solo se cerraba la selección y quedaba la pantalla en blanco).
         if (this.modoSeleccion === 'online') { this._closeTeamSelect(); this._showMainMenu(); return; }
@@ -355,13 +366,29 @@ Object.assign(Game.prototype, {
         const root = document.getElementById('team-select');
         if (!root) return;
         root.addEventListener('click', e => {
+            const sqMini = e.target.closest('[data-squad-id]');
+            if (sqMini) {
+                e.stopPropagation();
+                if (typeof this._abrirModalPlantel === 'function') {
+                    this._abrirModalPlantel(sqMini.getAttribute('data-squad-id'));
+                }
+                return;
+            }
             const tacBtn = e.target.closest('.ts-tac');
             if (tacBtn) { this._pickTactica(tacBtn.dataset.tac); return; }
             const diffBtn = e.target.closest('.ts-diff');
             if (diffBtn) { this._pickDificultad(diffBtn.dataset.diff); return; }
             const tile = e.target.closest('.ts-tile');
             if (tile) { this._pickTeam(tile.dataset.id); return; }
-            if (e.target.closest('#ts-weather')) {
+            if (e.target.closest('#ts-squad')) {
+                const targetClub =
+                    (this._teamStep >= 2 && this.seleccion && this.seleccion.rival) ||
+                    (this.seleccion && this.seleccion.local) ||
+                    (EQUIPOS[0] && EQUIPOS[0].id);
+                if (typeof this._abrirModalPlantel === 'function') {
+                    this._abrirModalPlantel(targetClub);
+                }
+            } else if (e.target.closest('#ts-weather')) {
                 const cur = (this.seleccion && this.seleccion.clima) || 'auto';
                 const idx = (CLIMAS_ORDEN.indexOf(cur) + 1) % CLIMAS_ORDEN.length;
                 this.seleccion.clima = CLIMAS_ORDEN[idx];

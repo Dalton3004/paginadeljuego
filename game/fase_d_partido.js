@@ -4,6 +4,7 @@ import {
     atributosJugador,
     rasgosJugador,
     modificadoresDesdeAtributos,
+    combinarModsConForma,
 } from '../career/atributos.js';
 import {
     actualizarDesafioEnVivo,
@@ -49,22 +50,28 @@ Object.assign(Game.prototype, {
         const eqRival = this._equipo(this.seleccion && this.seleccion.rival);
 
         if (!this.enLinea) {
-            // Etapas 22 y 23: atributos, rasgos y estado físico (en Liga/Copa/Supercopa/Historia/Solo)
+            // Etapas 22 y 23 + V51: perfiles individuales precomputados y estado físico dinámico
             const usarForma = !this.modoDesafio && !this.modoArcade;
             const formaLocal = usarForma && eqLocal ? CarreraStore.formaDeClub(eqLocal.id) : null;
             for (const p of this.players) {
                 const eqId = p.team === 'local' ? (eqLocal && eqLocal.id) : (eqRival && eqRival.id);
                 const slot = slotDeMobilityId(p.mobilityId, p.isGK);
-                const at = atributosJugador(eqId || 'retoneta', slot);
-                const rsg = rasgosJugador(eqId || 'retoneta', slot, at);
-                const mods = modificadoresDesdeAtributos(at, rsg, p.team === 'local' ? formaLocal : null);
-                p.atributos = at;
-                p.rasgos = rsg;
-                p.attrMods = mods;
-                if (!p.isGK) {
-                    p.mobilityMultiplier *= mods.velocidad;
+                const formaP = p.team === 'local' ? formaLocal : null;
+                if (p.profile) {
+                    const mods = combinarModsConForma(p.profile.mods, formaP);
+                    p.aplicarPerfil(p.profile, mods);
                 } else {
-                    p.gkReaction *= mods.reaccionArquero;
+                    const at = atributosJugador(eqId || 'retoneta', slot);
+                    const rsg = rasgosJugador(eqId || 'retoneta', slot, at);
+                    const mods = modificadoresDesdeAtributos(at, rsg, formaP);
+                    p.atributos = at;
+                    p.rasgos = rsg;
+                    p.attrMods = mods;
+                    if (!p.isGK) {
+                        p.mobilityMultiplier = p._baseMobilityMultiplier * (!p.isHuman && p.kEstrellas ? p.kEstrellas : 1) * mods.velocidad;
+                    } else {
+                        p.gkReaction = p._baseGkReaction * mods.reaccionArquero;
+                    }
                 }
             }
 
@@ -79,6 +86,7 @@ Object.assign(Game.prototype, {
                         for (const p of this.players) {
                             if (p.team === 'rival' && !p.isGK) {
                                 p.tacticaAvance = TACTICAS[def.tacticaRivalForzada].avance;
+                                p.tacticaCfg = TACTICAS[def.tacticaRivalForzada];
                             }
                         }
                     }
@@ -617,7 +625,11 @@ Object.assign(Game.prototype, {
 
             ctx.fillStyle = '#ffe580';
             ctx.font = 'bold 10px Courier New';
-            ctx.fillText(`ESTADIO: ${d.climaTexto}`, W / 2, boxY + 132);
+            ctx.fillText(
+                d.dueloFiguras ? d.dueloFiguras.textoCorto : `ESTADIO: ${d.climaTexto}`,
+                W / 2,
+                boxY + 132
+            );
         } else {
             // Presentación breve para partidos comunes
             if (!this.enLinea && eqL && eqR && eqL.id !== eqR.id) {
@@ -629,7 +641,11 @@ Object.assign(Game.prototype, {
                 ctx.strokeRect(46, pillY - 13, W - 92, 26);
                 ctx.fillStyle = '#9ecbff';
                 ctx.font = 'bold 10.5px Courier New';
-                ctx.fillText(`${d.rivalidad.etiqueta} · ${d.local.rachaTexto}`, W / 2, pillY);
+                ctx.fillText(
+                    d.dueloFiguras ? d.dueloFiguras.textoCorto : `${d.rivalidad.etiqueta} · ${d.local.rachaTexto}`,
+                    W / 2,
+                    pillY
+                );
             }
             ctx.fillStyle = '#ffe580';
             ctx.font = 'bold 10.5px Courier New';

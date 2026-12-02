@@ -16,10 +16,33 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+    verificarSincroniaEquipos,
+    validarYEnriquecerCatalogo,
+    generarCodigoModuloJS,
+    generarCodigoSkinsJS,
+    generarCodigoAtlasJS,
+} from '../tools/generar_jugadores.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 const OUT_DIR = join(DIST, 'a');
+
+// Verificación estricta de fuente única de verdad antes de compilar el bundle
+{
+    const equipos = verificarSincroniaEquipos();
+    const rawJug = JSON.parse(readFileSync(join(ROOT, 'assets/jugadores.json'), 'utf8'));
+    const validado = validarYEnriquecerCatalogo(rawJug, equipos);
+    if (readFileSync(join(ROOT, 'assets/jugadores.js'), 'utf8') !== generarCodigoModuloJS(validado)) {
+        throw new Error('[build] assets/jugadores.js desincronizado con assets/jugadores.json. Ejecutá: node tools/generar_jugadores.mjs');
+    }
+    if (readFileSync(join(ROOT, 'assets/skins.js'), 'utf8') !== generarCodigoSkinsJS(validado, equipos)) {
+        throw new Error('[build] assets/skins.js desincronizado con assets/jugadores.json. Ejecutá: node tools/generar_jugadores.mjs');
+    }
+    if (readFileSync(join(ROOT, 'assets/sprites/atlas.js'), 'utf8') !== generarCodigoAtlasJS(validado, equipos)) {
+        throw new Error('[build] assets/sprites/atlas.js desincronizado con assets/jugadores.json. Ejecutá: node tools/generar_jugadores.mjs');
+    }
+}
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });

@@ -196,20 +196,29 @@ export const TACTICAS = {
     equilibrada: {
         id: 'equilibrada', nombre: 'EQUILIBRADA', lema: '1-2 · Un punta y dos de apoyo',
         detalle: 'El clásico: un delantero y dos que acompañan. Se sube y se repliega parejo.',
-        avance: 1.0, f: [[0, 460], [-64, 500], [64, 500]]
+        avance: 1.0, ancho: 1.0, presion: 1.0, transicion: 1.0,
+        f: [[0, 460], [-64, 500], [64, 500]]
     },
     ofensiva: {
-        id: 'ofensiva', nombre: 'OFENSIVA', lema: '2-1 · Dos arriba',
-        detalle: 'Dos delanteros y uno que cubre. Más pases y remates, pero te dejan expuesto al contraataque.',
-        avance: 1.3, f: [[-62, 450], [62, 450], [0, 500]]
+        id: 'ofensiva', nombre: 'OFENSIVA', lema: '2-1 · Dos arriba y bloque alto',
+        detalle: 'Dos delanteros abiertos y un cierre adelantado. Más pases y remates, más riesgo atrás.',
+        avance: 1.3, ancho: 1.14, presion: 1.12, transicion: 1.12,
+        f: [[-62, 450], [62, 450], [0, 500]]
     },
     defensiva: {
-        id: 'defensiva', nombre: 'DEFENSIVA', lema: '1-2 cerrado · Todos atrás',
-        detalle: 'Un solo punta y dos defensores bien abajo. Cuesta pasarte y salís de contraataque.',
-        avance: 0.7, f: [[0, 472], [-72, 500], [72, 500]]
+        id: 'defensiva', nombre: 'DEFENSIVA', lema: '1-2 cerrado · Bloque bajo y contra',
+        detalle: 'Un punta rápido y dos cierres cerrados protegiendo el embudo central.',
+        avance: 0.7, ancho: 0.85, presion: 0.88, transicion: 1.05,
+        f: [[0, 472], [-72, 500], [72, 500]]
+    },
+    caos: {
+        id: 'caos', nombre: 'CAOS TOTAL', lema: '3 arriba · Presión asfixiante',
+        detalle: 'Todo el equipo lanzado al ataque y presión total tras pérdida. Puro potrero.',
+        avance: 1.42, ancho: 1.20, presion: 1.22, transicion: 1.24,
+        f: [[-68, 446], [68, 446], [0, 484]]
     }
 };
-export const TACTICA_ORDEN = ['equilibrada', 'ofensiva', 'defensiva'];
+export const TACTICA_ORDEN = ['equilibrada', 'ofensiva', 'defensiva', 'caos'];
 
 // Estrellas (1..5) → factor de rendimiento de la IA de ese equipo: de 0,94 (1★) a 1,06 (5★).
 export function factorEstrellas(estrellas) {

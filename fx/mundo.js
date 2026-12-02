@@ -190,12 +190,19 @@ export class Mundo {
 
     // ---------- emisores de partículas ----------
     _n(n) {
-        const v = n * this.G.particulas * this.calma;
+        const qFactor = (this.game && this.game._calidadGrafica && this.game._calidadGrafica.factorParticulas) != null
+            ? this.game._calidadGrafica.factorParticulas
+            : 1;
+        const v = n * this.G.particulas * this.calma * qFactor;
         return Math.floor(v) + (this.rng() < (v % 1) ? 1 : 0);
     }
     _push(q) {
+        const qFactor = (this.game && this.game._calidadGrafica && this.game._calidadGrafica.factorParticulas) != null
+            ? this.game._calidadGrafica.factorParticulas
+            : 1;
+        const maxParts = Math.max(60, Math.round(260 * qFactor));
         this.parts.push(q);
-        if (this.parts.length > 260) this.parts.splice(0, this.parts.length - 260);
+        if (this.parts.length > maxParts) this.parts.splice(0, this.parts.length - maxParts);
     }
     shake(a) {
         if (this.game && this.game.prefs && this.game.prefs.reduceMotion) return;

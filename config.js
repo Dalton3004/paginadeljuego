@@ -5,10 +5,12 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { TICK_HZ } from "./partido_online.js";
+import { PLAYER_DATA_VERSION } from "./assets/jugadores.js";
 
+export { PLAYER_DATA_VERSION };
 export const PORT = Number(process.env.PORT) || 3001;
 export const ROOT = dirname(fileURLToPath(import.meta.url));
-export const VERSION_JUEGO = "v50";
+export const VERSION_JUEGO = "v51";
 
 export const TICK_MS = 1000 / TICK_HZ;
 export const SNAPSHOT_CADA = 2;

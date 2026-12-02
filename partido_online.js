@@ -142,15 +142,13 @@ export class Partido {
             new Jugador(cx, 95, { team: "rival", isGK: true, mobilityId: "rival_gk" }),
         ];
 
-        // Entre dos personas no puede haber un lado más rápido que otro: el
-        // visitante usa las mismas velocidades que el local (en offline el
-        // rival tiene números propios porque juega contra la persona).
+        // Entre dos personas no puede haber un lado más rápido por ser local o visitante:
+        // ambos parten de la misma base física antes de aplicar el perfil oficial del club elegido.
         visitante.forEach((p, i) => {
             p.mobilityMultiplier = local[i].mobilityMultiplier;
+            p._baseMobilityMultiplier = local[i]._baseMobilityMultiplier;
             p.sprintMultiplier = local[i].sprintMultiplier;
         });
-        // Misma base para las dos personas. Las estrellas solo mueven a los bots
-        // (compañeros y arquero), igual que en el offline.
         const estL = estrellasDeEquipo(this.equipoLocalId);
         const estV = estrellasDeEquipo(this.equipoVisitanteId);
         const kL = factorEstrellas(estL);
@@ -174,6 +172,14 @@ export class Partido {
             equipoLocalId: this.equipoLocalId,
             equipoRivalId: this.equipoVisitanteId,
         });
+
+        // ONLINE_PLAYER_DATA: el servidor aplica los PlayerProfile inmutables desde su propio catálogo
+        // (jamás recibe stats del cliente ni mezcla progresión offline de Carrera).
+        for (const p of this.players) {
+            if (p.profile) {
+                p.aplicarPerfil(p.profile, p.profile.mods);
+            }
+        }
 
         this.lados = {
             local: { socketId: localId, humano: null, entrada: new Entrada() },
@@ -299,8 +305,8 @@ export class Partido {
                 if (o.barrerDown) h.actionSlide(this.ball);
                 if (o.cambio) this._cambiarJugador(lado);
                 const activo = L.humano;
-                if (o.pase) activo.actionPass(this.ball, this.players.filter((p) => p.team === lado && p !== activo));
-                if (o.largo) activo.actionLongPass(this.ball, this.players.filter((p) => p.team === lado && p !== activo));
+                if (o.pase) activo.actionPass(this.ball, this.players);
+                if (o.largo) activo.actionLongPass(this.ball, this.players);
             }
             if (o.espacioUp || o.tiroUp) L.humano.releaseShotCharge(this.ball);
         }

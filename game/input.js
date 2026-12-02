@@ -23,6 +23,7 @@ Object.assign(Game.prototype, {
             if (this.copa && this.copa.visible()) return true;
             if (typeof this._noticiasVisible === 'function' && this._noticiasVisible()) return true;
             if (typeof this._miClubVisible === 'function' && this._miClubVisible()) return true;
+            if (typeof this._fichaModalVisible === 'function' && this._fichaModalVisible()) return true;
             if (typeof this._modosExtraVisible === 'function' && this._modosExtraVisible()) return true;
             if (typeof this._postPartidoVisible === 'function' && this._postPartidoVisible()) return true;
             return false;
@@ -33,11 +34,22 @@ Object.assign(Game.prototype, {
         window.addEventListener('pointerdown', resumeMusic, { once: false });
         window.addEventListener('keydown', resumeMusic, { once: false });
         window.addEventListener('keydown', (ev) => {
+            if (ev && ev.code === 'F3' && this._calidadGrafica && this._calidadGrafica.devPermitido) {
+                ev.preventDefault();
+                this._calidadGrafica.alternarOverlayDev();
+                return;
+            }
             // No interceptar teclas mientras se escribe en login / registro / inputs visibles.
             if (escribiendoEnFormulario(ev)) return;
             // Código normalizado (e.code con respaldo e.key) para todo el resto del handler.
             const e = { code: normalizarCodigoTecla(ev), repeat: ev.repeat, preventDefault: () => ev.preventDefault() };
             if (!e.code) return;
+
+            if (e.code === 'Escape' && typeof this._fichaModalVisible === 'function' && this._fichaModalVisible()) {
+                e.preventDefault();
+                this._cerrarModalPlantel();
+                return;
+            }
 
             // Controles durante el reproductor de repeticiones (en vivo o post-partido)
             if (typeof this._enReplayActivo === 'function' && this._enReplayActivo()) {

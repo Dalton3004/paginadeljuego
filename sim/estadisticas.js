@@ -36,10 +36,14 @@ function crearAcumuladorEquipo() {
     };
 }
 
-function crearAcumuladorJugador({ id, nombre, team, equipoId, isGK }) {
+function crearAcumuladorJugador({ id, profileId, nombre, apodo, numero, puesto, team, equipoId, isGK }) {
     return {
         id,
+        profileId: profileId || '',
         nombre: nombre || id,
+        apodo: apodo || '',
+        numero: numero || 0,
+        puesto: puesto || (isGK ? 'ARQUERO' : 'CAMPO'),
         team: team === 'rival' ? 'rival' : 'local',
         equipoId: equipoId || '',
         isGK: !!isGK,
@@ -49,9 +53,11 @@ function crearAcumuladorJugador({ id, nombre, team, equipoId, isGK }) {
         tirosAlArco: 0,
         pases: 0,
         pasesCompletados: 0,
+        pasesClave: 0,
         barridas: 0,
         barridasExitosas: 0,
         recuperaciones: 0,
+        intercepciones: 0,
         perdidas: 0,
         atajadas: 0,
         tiempoConPelota: 0,
@@ -157,15 +163,30 @@ export class MatchStats {
             }
             const eqId = p.equipoId || this.equiposMeta[team] || '';
             const nombre = p.nombre || nombreJugador(eqId, id, { isGK: !!p.isGK, team });
+            const profileId = p.profileId || (p.profile && p.profile.id) || '';
             this._mapaRefJugador.set(p, id);
             if (!this._jugadoresMap.has(id)) {
-                const acum = crearAcumuladorJugador({ id, nombre, team, equipoId: eqId, isGK: !!p.isGK });
+                const acum = crearAcumuladorJugador({
+                    id,
+                    profileId,
+                    nombre,
+                    apodo: p.apodo || (p.profile && p.profile.apodo) || '',
+                    numero: p.numero || (p.profile && p.profile.numero) || 0,
+                    puesto: p.puesto || (p.profile && p.profile.puesto) || '',
+                    team,
+                    equipoId: eqId,
+                    isGK: !!p.isGK,
+                });
                 this._jugadoresMap.set(id, acum);
                 this._ordenJugadores.push(id);
             } else {
                 const acum = this._jugadoresMap.get(id);
                 if (p.nombre) acum.nombre = p.nombre;
                 if (eqId) acum.equipoId = eqId;
+                if (profileId) acum.profileId = profileId;
+                if (p.apodo) acum.apodo = p.apodo;
+                if (p.numero) acum.numero = p.numero;
+                if (p.puesto) acum.puesto = p.puesto;
             }
         }
     }
@@ -182,13 +203,24 @@ export class MatchStats {
         if (!this._jugadoresMap.has(id)) {
             const eqId = p.equipoId || this.equiposMeta[team] || '';
             const nombre = p.nombre || nombreJugador(eqId, id, { isGK: !!p.isGK, team });
-            const acum = crearAcumuladorJugador({ id, nombre, team, equipoId: eqId, isGK: !!p.isGK });
+            const acum = crearAcumuladorJugador({
+                id,
+                profileId: p.profileId || (p.profile && p.profile.id) || '',
+                nombre,
+                apodo: p.apodo || (p.profile && p.profile.apodo) || '',
+                numero: p.numero || (p.profile && p.profile.numero) || 0,
+                puesto: p.puesto || (p.profile && p.profile.puesto) || '',
+                team,
+                equipoId: eqId,
+                isGK: !!p.isGK,
+            });
             this._jugadoresMap.set(id, acum);
             this._ordenJugadores.push(id);
         } else {
             const acum = this._jugadoresMap.get(id);
             if (p.nombre) acum.nombre = p.nombre;
             if (p.equipoId) acum.equipoId = p.equipoId;
+            if (p.profileId) acum.profileId = p.profileId;
         }
         return this._jugadoresMap.get(id);
     }
@@ -297,11 +329,14 @@ export class MatchStats {
             }
         }
 
-        // 2) Cambio de posesión entre equipos → recuperación + pérdida
+        // 2) Cambio de posesión entre equipos → recuperación + pérdida (+ intercepción si corresponde)
         if (this._equipoEnPosesion && this._equipoEnPosesion !== team) {
             const eqAnterior = this._equipoEnPosesion;
             this.equipos[team].recuperaciones++;
             j.recuperaciones++;
+            if (motivo === 'intercepcion') {
+                j.intercepciones++;
+            }
             j.participaciones++;
 
             this.equipos[eqAnterior].perdidas++;
@@ -357,6 +392,20 @@ export class MatchStats {
         if (alArco) {
             this.equipos[team].tirosAlArco++;
             j.tirosAlArco++;
+        }
+
+        // Pase clave: si el disparo viene precedido por un pase reciente de un compañero (≤ 5.5s)
+        if (
+            this._posibleAsistencia &&
+            this._posibleAsistencia.team === team &&
+            this._posibleAsistencia.receptorId === j.id &&
+            this._posibleAsistencia.emisorId !== j.id &&
+            !this._posibleAsistencia.contoPaseClave &&
+            ahora - this._posibleAsistencia.t <= 5.5
+        ) {
+            this._posibleAsistencia.contoPaseClave = true;
+            const pasador = this._jugadoresMap.get(this._posibleAsistencia.emisorId);
+            if (pasador) pasador.pasesClave++;
         }
 
         this._equipoEnPosesion = team;

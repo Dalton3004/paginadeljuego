@@ -1,8 +1,10 @@
 /**
  * Planteles e identidad de jugadores por equipo (4 vs 4: 3 de campo + 1 arquero).
- * Respeta las skins personalizadas de assets/skins.js (p. ej. Fabri, Mariano y Reta en La Retoneta)
- * y provee nombres consistentes para estadísticas, goleadores, valoraciones y figura del partido.
+ * Conectado al catálogo canónico inmutable `assets/jugadores.js` (52 PlayerProfile únicos)
+ * manteniendo compatibilidad 100% con mobilityId (`local_0`, `rival_gk`) en estadísticas y red.
  */
+import { obtenerPerfilJugador } from '../assets/jugadores.js';
+
 export const PLANTELES = {
     retoneta: {
         campo: ['Fabri', 'Mariano', 'Reta'],
@@ -78,20 +80,24 @@ export function slotDeMobilityId(mobilityId, isGK = false) {
 }
 
 export function nombreJugador(equipoId, mobilityId, { isGK = false, team = 'local' } = {}) {
-    const plantel = plantelDeEquipo(equipoId, team);
     const slot = slotDeMobilityId(mobilityId, isGK || String(mobilityId || '').endsWith('_gk'));
+    const perfil = obtenerPerfilJugador(equipoId, slot);
+    if (perfil && perfil.nombre) return perfil.nombre;
+    const plantel = plantelDeEquipo(equipoId, team);
     if (slot === 'gk') return plantel.gk;
     return plantel.campo[slot] || plantel.campo[0];
 }
 
 /**
- * Asigna identidad estable (`playerId`, `slot`, `nombre`, `equipoId`) a una lista de Jugador.
- * No altera física, velocidades ni IA.
+ * Asigna identidad estable (`playerId`, `profileId`, `slot`, `nombre`, `equipoId`, `profile`)
+ * a una lista de instancias `Jugador` (en O(1) sin clonar perfiles).
  */
-export function asignarNombresPlantel(players, { localId = '', rivalId = '' } = {}) {
+export function asignarNombresPlantel(players, { localId = '', rivalId = '', aplicarStatsPerfil = false } = {}) {
     if (!Array.isArray(players)) return players;
     let idxLocal = 0;
     let idxRival = 0;
+    const puestosDefault = ['PUNTA', 'VOLANTE', 'CIERRE'];
+
     for (const p of players) {
         if (!p) continue;
         const team = p.team === 'rival' ? 'rival' : 'local';
@@ -107,11 +113,31 @@ export function asignarNombresPlantel(players, { localId = '', rivalId = '' } = 
             if (team === 'rival') idxRival++;
             else idxLocal++;
         }
+
+        const slot = slotDeMobilityId(mov, !!p.isGK);
+        const perfil = obtenerPerfilJugador(eqId, slot);
+
         p.playerId = mov;
+        p.slot = slot;
         p.equipoId = eqId || p.equipoId || '';
+        p.profile = perfil || null;
+        p.profileId = perfil ? perfil.id : `${p.equipoId || team}_${slot}`;
+        p.apodo = perfil ? perfil.apodo : '';
+        p.numero = perfil ? perfil.numero : slot === 'gk' ? 1 : slot + 2;
+        p.puesto = perfil ? perfil.puesto : slot === 'gk' ? 'ARQUERO' : puestosDefault[slot] || 'CAMPO';
+        p.pierna = perfil ? perfil.pierna : 'DERECHA';
+        p.estiloIA = perfil ? perfil.estiloIA : slot === 'gk' ? 'ARQUERO_REACTIVO' : 'BOX_TO_BOX';
+        if (perfil && perfil.skin && !p.skin) {
+            p.skin = perfil.skin;
+        }
+
         if (!p.nombre || p._nombreAuto) {
-            p.nombre = nombreJugador(eqId, mov, { isGK: !!p.isGK, team });
+            p.nombre = perfil ? perfil.nombre : nombreJugador(eqId, mov, { isGK: !!p.isGK, team });
             p._nombreAuto = true;
+        }
+
+        if (aplicarStatsPerfil && perfil && typeof p.aplicarPerfil === 'function') {
+            p.aplicarPerfil(perfil);
         }
     }
     return players;

@@ -26,6 +26,13 @@ export function crearTelemetria({ baseUrl = '', fetchFn = (...a) => globalThis.f
             await enviar({ mensaje: 'latencia', latencia_ms: ms, tipo: 'metrica' });
             return ms;
         },
+        reportarPerfMuestreado({ fps = 60, calidad = 'auto', modo = 'solo', tasaMuestreo = 0.1 } = {}) {
+            if (Math.random() > tasaMuestreo) return Promise.resolve();
+            return enviar({
+                mensaje: `perf:${modo}:${calidad}:fps=${Math.round(fps)}`,
+                tipo: 'perf',
+            });
+        },
         instalarHandlersGlobales() {
             globalThis.addEventListener('error', (ev) => this.reportarError(ev.error || ev.message));
             globalThis.addEventListener('unhandledrejection', (ev) => this.reportarError(ev.reason));

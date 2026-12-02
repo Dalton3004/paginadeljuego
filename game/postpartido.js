@@ -765,14 +765,24 @@ Object.assign(Game.prototype, {
             let b = `<div class="pm-ratings-group"><div class="pm-sec-title">${escHtml(titulo)}</div>`;
             for (const j of lista) {
                 const mvp = j.esFigura ? '<span class="pm-mvp-pill">★ MVP</span>' : '';
-                const rol = j.isGK ? '<span class="pm-role gk">GK</span>' : '<span class="pm-role">JUG</span>';
+                const rolCorto = j.isGK
+                    ? 'GK'
+                    : j.puesto === 'PUNTA'
+                    ? 'PUN'
+                    : j.puesto === 'VOLANTE'
+                    ? 'VOL'
+                    : j.puesto === 'CIERRE'
+                    ? 'CIE'
+                    : 'JUG';
+                const rol = `<span class="pm-role${j.isGK ? ' gk' : ''}">${j.numero ? '#' + j.numero + ' ' : ''}${rolCorto}</span>`;
+                const apodoHtml = j.apodo ? ` <small style="color:var(--accent-cyan)">"${escHtml(j.apodo)}"</small>` : '';
                 const nums = j.isGK
-                    ? `ATAJ ${j.atajadas} · PAS ${j.pasesCompletados}/${j.pases}`
-                    : `G ${j.goles} · A ${j.asistencias} · TIR ${j.tiros} · PAS ${j.pasesCompletados}/${j.pases} · REC ${j.recuperaciones}`;
+                    ? `ATAJ ${j.atajadas} · PAS ${j.pasesCompletados}/${j.pases} · GC ${j.golesRecibidos || 0}`
+                    : `G ${j.goles} · A ${j.asistencias} · PC ${j.pasesClave || 0} · TIR ${j.tiros} · PAS ${j.pasesCompletados}/${j.pases} · REC ${j.recuperaciones}`;
                 b += `
                     <div class="pm-player-row${j.esFigura ? ' is-mvp' : ''}">
                         <div class="pm-player-left">
-                            <div class="pm-player-name">${rol} <b>${escHtml(j.nombre)}</b> ${mvp}</div>
+                            <div class="pm-player-name">${rol} <b>${escHtml(j.nombre)}</b>${apodoHtml} ${mvp}</div>
                             <div class="pm-player-sub">${escHtml(j.resumen)}</div>
                             <div class="pm-player-nums">${escHtml(nums)}</div>
                         </div>
