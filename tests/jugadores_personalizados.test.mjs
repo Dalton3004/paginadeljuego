@@ -249,3 +249,70 @@ test('QualityManager adapta densidad cosmética por FPS y bloquea F3 en producci
     qm.setModo('baja');
     assert.equal(qm.factorParticulas, 0.25);
 });
+
+test('Identidad v52: cero apodos, Minga rubio en Agustintos, clásico Retoneta <-> Barranquineros y líderes de plantel', async () => {
+    const { normalizarEstadoRivalidades, consultarRivalidad } = await import('../career/rivalidades.js');
+    const { construirCapitulosHistoria } = await import('../career/historia.js');
+    const { construirFichaMiClub } = await import('../career/mi_club.js');
+
+    // 1. Cero apodos en todo el catálogo y planteles detallados
+    for (const p of JUGADORES_CATALOGO) {
+        assert.equal('apodo' in p, false, `El jugador ${p.id} no debe tener campo apodo`);
+        assert.ok(/^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+$/.test(p.nombre), `Nombre limpio esperado: ${p.nombre}`);
+    }
+    for (const eq of EQUIPOS) {
+        for (const item of plantelConAtributos(eq.id, { catalogo: EQUIPOS })) {
+            assert.equal('apodo' in item, false, `plantelConAtributos(${eq.id}) no debe exponer apodo`);
+        }
+    }
+
+    // 2. Agustintos tiene a Minga con pelo rubio reconocible
+    const plantelAgus = PLAYERS_BY_TEAM.agustintos;
+    const minga = plantelAgus.find((x) => x.nombre === 'Minga');
+    assert.ok(minga, 'Minga debe existir en AGUSTINTOS');
+    assert.equal(minga.id, 'agustintos_minga');
+    assert.equal(minga.skin, 'player_agustintos_minga');
+    assert.ok(SPRITE_ATLAS.kits[minga.skin], 'Skin de Minga debe existir en SPRITE_ATLAS');
+    const hexRubio = minga.visual.peloColor.replace('#', '');
+    const r = parseInt(hexRubio.slice(0, 2), 16);
+    const g = parseInt(hexRubio.slice(2, 4), 16);
+    const b = parseInt(hexRubio.slice(4, 6), 16);
+    assert.ok(r >= 220 && g >= 190 && b <= 110, `El pelo de Minga (${minga.visual.peloColor}) debe ser rubio brillante`);
+
+    // 3. Clásico RETONETA <-> BARRANQUINEROS (incluso migrando partidas guardadas viejas)
+    const estadoMigrado = normalizarEstadoRivalidades({
+        pares: {
+            'el_boguero::retoneta': {
+                eq1: 'el_boguero',
+                eq2: 'retoneta',
+                nivel: 76,
+                fundacional: true,
+                nombreClasico: 'EL SUPERCLÁSICO CHAQUITO',
+                pj: 0,
+            },
+        },
+    });
+    assert.equal(consultarRivalidad(estadoMigrado, 'retoneta', 'barranquineros').esClasico, true);
+    assert.equal(consultarRivalidad(estadoMigrado, 'retoneta', 'el_boguero').esClasico, false);
+
+    const capsRetoneta = construirCapitulosHistoria('retoneta');
+    const capClasico = capsRetoneta.find((c) => c.id === 'primer_clasico' || c.orden === 2);
+    assert.equal(capClasico.rivalId, 'barranquineros');
+
+    // 4. Cuadro de Honor Individual en Mi Club
+    const fichaAgus = construirFichaMiClub('agustintos', {
+        equiposCatalogo: EQUIPOS,
+        carrera: {
+            estadisticasClub: { agustintos: { pj: 3, g: 2, e: 1, p: 0, gf: 6, gc: 2, vallasInvictas: 1 } },
+            estadisticasJugadores: {
+                agustintos_minga: { pj: 3, goles: 4, asistencias: 1, atajadas: 0, mvp: 2 },
+                agustintos_agus: { pj: 3, goles: 1, asistencias: 3, atajadas: 0, mvp: 1 },
+                agustintos_oso: { pj: 3, goles: 0, asistencias: 0, atajadas: 8, mvp: 0 },
+            },
+        },
+    });
+    assert.equal(fichaAgus.lideresPlantel.goleador.nombre, 'Minga');
+    assert.equal(fichaAgus.lideresPlantel.goleador.valor, 4);
+    assert.equal(fichaAgus.lideresPlantel.asistidor.nombre, 'Agus');
+    assert.match(fichaAgus.lideresPlantel.proximoHito, /Minga/);
+});

@@ -290,7 +290,7 @@ test('Etapa 25: ControladorComentarios dispara frases reales con anti-saturació
 test('Etapa 26: construirDatosPrePartido distingue presentación breve vs completa con tabla, racha e historial', () => {
     const eqL = EQUIPOS.find((e) => e.id === 'retoneta');
     const eqR = EQUIPOS.find((e) => e.id === 'cattarino');
-    const eqClas = EQUIPOS.find((e) => e.id === 'el_boguero');
+    const eqClas = EQUIPOS.find((e) => e.id === 'barranquineros');
 
     const breve = construirDatosPrePartido({
         equipoLocal: eqL,
@@ -306,7 +306,7 @@ test('Etapa 26: construirDatosPrePartido distingue presentación breve vs comple
         modoLiga: { fecha: 11 },
         tablaLiga: [
             { id: 'retoneta', pts: 28 },
-            { id: 'el_boguero', pts: 27 },
+            { id: 'barranquineros', pts: 27 },
         ],
         eventoEspecial: { esEspecial: true, esFinal: false, subtitulo: 'DUELO POR LA PUNTA' },
         rivalidadInfo: {
@@ -321,7 +321,7 @@ test('Etapa 26: construirDatosPrePartido distingue presentación breve vs comple
         },
         rachasUsuario: { victoriasConsecutivas: 3 },
         climaCfg: { icono: '🌙', nombre: 'NOCHE DE LUCES' },
-        historialPartidos: [{ equipoLocal: 'retoneta', equipoRival: 'el_boguero', gf: 3, gc: 2 }],
+        historialPartidos: [{ equipoLocal: 'retoneta', equipoRival: 'barranquineros', gf: 3, gc: 2 }],
     });
     assert.equal(completa.tipoPresentacion, 'completa');
     assert.equal(completa.esCompleta, true);

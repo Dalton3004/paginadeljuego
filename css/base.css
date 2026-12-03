@@ -136,23 +136,23 @@ canvas{display:block;width:100%;height:100%;background:#1a3a1a;touch-action:none
 #touch-controls .tc-ico{width:calc(26*var(--u));height:calc(26*var(--u));pointer-events:none}
 /* Pausa: pastilla chica, separada de las acciones de juego */
 #touch-controls .tc-pausa{flex-direction:row;height:calc(34*var(--u));padding:0 calc(14*var(--u));border-radius:calc(10*var(--u));font-size:calc(12*var(--u));background:#071326d9;border-width:1px}
-/* Botones al estilo FIFA celular: aro grueso de color, relleno oscuro translúcido y triangulito marcador sobre el aro.
+/* Botones al estilo FIFA celular: aro de color nítido, relleno oscuro translúcido y triangulito marcador sobre el aro.
    Disposición: TIRO/BARRER arriba a la derecha, CAMBIAR arriba a la izquierda, PASE abajo a la izquierda y SPRINT (el más grande) abajo a la derecha. */
-#touch-controls .tc-cluster button{border-radius:50%;padding:0;font-size:calc(10*var(--u));font-weight:600;letter-spacing:calc(.7*var(--u));text-shadow:0 1px 3px #000c;color:#fff;
-  background:radial-gradient(circle at 50% 38%,var(--rel),#000000a6);border:calc(5*var(--u)) solid var(--aro);box-shadow:0 0 0 calc(2*var(--u)) #0000008c,0 calc(3*var(--u)) calc(9*var(--u)) #0008,inset 0 0 calc(10*var(--u)) #0007}
+#touch-controls .tc-cluster button{border-radius:50%;padding:0 calc(4*var(--u));box-sizing:border-box;font-size:calc(10*var(--u));font-weight:800;line-height:1;letter-spacing:.02em;text-align:center;white-space:nowrap;text-shadow:0 1px 3px #000c;color:#fff;
+  background:radial-gradient(circle at 50% 38%,var(--rel),#000000b2);border:calc(4*var(--u)) solid var(--aro);box-shadow:0 0 0 calc(2*var(--u)) #0000008c,0 calc(3*var(--u)) calc(9*var(--u)) #0008,inset 0 0 calc(10*var(--u)) #0007}
 /* Triangulito marcador (arriba por defecto) */
-#touch-controls .tc-cluster button::before{content:"";position:absolute;left:50%;top:calc(-9*var(--u));transform:translateX(-50%);width:0;height:0;pointer-events:none;
-  border-left:calc(5*var(--u)) solid transparent;border-right:calc(5*var(--u)) solid transparent;border-bottom:calc(7*var(--u)) solid var(--marca)}
+#touch-controls .tc-cluster button::before{content:"";position:absolute;left:50%;top:calc(-8*var(--u));transform:translateX(-50%);width:0;height:0;pointer-events:none;
+  border-left:calc(5*var(--u)) solid transparent;border-right:calc(5*var(--u)) solid transparent;border-bottom:calc(6.5*var(--u)) solid var(--marca)}
 #touch-controls .tc-cluster button::after{content:none}
-#touch-controls .tc-pase{--aro:#2c9fbe;--rel:#12607a99;--marca:#58c6f0;left:0;top:calc(96*var(--u));width:calc(61*var(--u));height:calc(61*var(--u));font-size:calc(11*var(--u))}
-#touch-controls .tc-cambiar{--aro:#a39a2a;--rel:#5f5a1599;--marca:#ffd23f;left:calc(22*var(--u));top:calc(24*var(--u));width:calc(61*var(--u));height:calc(61*var(--u));font-size:calc(7*var(--u));letter-spacing:0}
-#touch-controls .tc-sprint{--aro:#2fa84f;--rel:#14683399;--marca:#5fe07f;left:calc(79*var(--u));top:calc(74*var(--u));width:calc(83*var(--u));height:calc(83*var(--u));font-size:calc(13*var(--u))}
-/* Acción contextual: TIRO (rojo, con pelota) / BARRER (azul, sin pelota). Marcadores a la izquierda y abajo, como el SHOOT de la referencia. */
-#touch-controls .tc-grande{left:calc(92*var(--u));top:0;width:calc(62*var(--u));height:calc(62*var(--u));font-size:calc(10*var(--u));letter-spacing:calc(.4*var(--u))}
+#touch-controls .tc-pase{--aro:#2c9fbe;--rel:#12607a99;--marca:#58c6f0;left:0;top:calc(98*var(--u));width:calc(66*var(--u));height:calc(66*var(--u));font-size:calc(10.5*var(--u))}
+#touch-controls .tc-cambiar{--aro:#c4a828;--rel:#66581499;--marca:#ffd847;left:calc(16*var(--u));top:calc(18*var(--u));width:calc(68*var(--u));height:calc(68*var(--u));font-size:calc(8.6*var(--u));letter-spacing:0}
+#touch-controls .tc-sprint{--aro:#2fa84f;--rel:#14683399;--marca:#5fe07f;left:calc(84*var(--u));top:calc(80*var(--u));width:calc(88*var(--u));height:calc(88*var(--u));font-size:calc(11.8*var(--u))}
+/* Acción contextual: TIRO (rojo, con pelota) / BARRER (azul, sin pelota). Marcadores a la izquierda y abajo. */
+#touch-controls .tc-grande{left:calc(94*var(--u));top:0;width:calc(72*var(--u));height:calc(72*var(--u));font-size:calc(10*var(--u));letter-spacing:.02em}
 #touch-controls .tc-tiro{--aro:#cf3b32;--rel:#7a1d1d99;--marca:#ff5a4d}
 #touch-controls .tc-barrer{--aro:#2f7fd8;--rel:#1a468a99;--marca:#6db3ff}
-#touch-controls .tc-cluster .tc-grande::before{left:calc(-9*var(--u));top:50%;transform:translateY(-50%);border:0;border-top:calc(5*var(--u)) solid transparent;border-bottom:calc(5*var(--u)) solid transparent;border-right:calc(7*var(--u)) solid var(--marca)}
-#touch-controls .tc-cluster .tc-grande::after{content:"";position:absolute;left:50%;bottom:calc(-9*var(--u));transform:translateX(-50%);width:0;height:0;pointer-events:none;border-left:calc(5*var(--u)) solid transparent;border-right:calc(5*var(--u)) solid transparent;border-top:calc(7*var(--u)) solid var(--marca)}
+#touch-controls .tc-cluster .tc-grande::before{left:calc(-8*var(--u));top:50%;transform:translateY(-50%);border:0;border-top:calc(5*var(--u)) solid transparent;border-bottom:calc(5*var(--u)) solid transparent;border-right:calc(6.5*var(--u)) solid var(--marca)}
+#touch-controls .tc-cluster .tc-grande::after{content:"";position:absolute;left:50%;bottom:calc(-8*var(--u));transform:translateX(-50%);width:0;height:0;pointer-events:none;border-left:calc(5*var(--u)) solid transparent;border-right:calc(5*var(--u)) solid transparent;border-top:calc(6.5*var(--u)) solid var(--marca)}
 #touch-controls .tc-barrer.sin-energia{filter:grayscale(.9) brightness(.65);opacity:.8}
 /* Sin íconos: solo el rótulo, como en la referencia */
 #btn-accion .tc-ico{display:none !important}

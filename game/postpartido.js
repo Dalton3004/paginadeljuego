@@ -677,6 +677,23 @@ Object.assign(Game.prototype, {
             colDer += `<div class="pm-streak ${clsRacha}">${escHtml(this._textoRacha(c.rachaActual))}</div>`;
         }
 
+        const hitos = [];
+        if (c.jugadores && c.jugadores.length) {
+            const miosJ = c.jugadores.filter((j) => j.team === c.ladoMio);
+            for (const j of miosJ) {
+                if (j.goles >= 3) hitos.push(`⚽ Hat-trick de ${j.nombre}`);
+                else if (j.goles === 2) hitos.push(`⚽ Doblete de ${j.nombre}`);
+                if (j.asistencias >= 2) hitos.push(`🎯 ${j.asistencias} asistencias de ${j.nombre}`);
+                if (j.isGK && j.atajadas >= 4) hitos.push(`🧤 Muralla: ${j.atajadas} atajadas de ${j.nombre}`);
+            }
+        }
+        if (c.golesOtro === 0 && (c.golesMios > 0 || c.stOtro.tirosAlArco > 0)) {
+            hitos.push('🛡 Valla invicta');
+        }
+        if (c.golesMios - c.golesOtro >= 3) {
+            hitos.push(`🚀 Goleada ${c.golesMios}-${c.golesOtro}`);
+        }
+
         if (paq) {
             const repSt = CarreraStore.leer().reputacion;
             const dGen = paq.reputacion ? paq.reputacion.deltas.general : 0;
@@ -685,6 +702,10 @@ Object.assign(Game.prototype, {
                 ? CarreraStore.rivalidadEntre(c.eqMio.id, c.eqOtro.id)
                 : null;
             const dRiv = paq.rivalidad ? paq.rivalidad.cambio : 0;
+
+            if (riv && riv.esClasico && c.resultado === 'VICTORIA') {
+                hitos.unshift(`🔥 ¡Ganaste el Clásico vs ${c.cortoOtro}!`);
+            }
 
             colDer += `<div class="pm-career-strip">`;
             colDer += `<div class="pm-career-pill"><span>REPUTACIÓN</span><b>${repSt.general}/100 <em>(${dSign})</em></b><small>${escHtml(repSt.rango)}</small></div>`;
@@ -695,8 +716,12 @@ Object.assign(Game.prototype, {
 
             if (paq.reputacion && paq.reputacion.nuevosTitulos && paq.reputacion.nuevosTitulos.length > 0) {
                 const noms = paq.reputacion.nuevosTitulos.map((t) => t.nombre).join(', ');
-                colDer += `<div class="pm-unlock-pill">★ NUEVO TÍTULO DESBLOQUEADO: <b>${escHtml(noms)}</b></div>`;
+                colDer += `<div class="pm-unlock-pill">★ NUEVA DISTINCIÓN DESBLOQUEADA: <b>${escHtml(noms)}</b></div>`;
             }
+        }
+
+        if (hitos.length > 0) {
+            colDer += `<div class="pm-milestones-row">${hitos.slice(0, 4).map((h) => `<span class="pm-milestone-chip">${escHtml(h)}</span>`).join('')}</div>`;
         }
 
         if (!colIzq) {
@@ -775,14 +800,13 @@ Object.assign(Game.prototype, {
                     ? 'CIE'
                     : 'JUG';
                 const rol = `<span class="pm-role${j.isGK ? ' gk' : ''}">${j.numero ? '#' + j.numero + ' ' : ''}${rolCorto}</span>`;
-                const apodoHtml = j.apodo ? ` <small style="color:var(--accent-cyan)">"${escHtml(j.apodo)}"</small>` : '';
                 const nums = j.isGK
                     ? `ATAJ ${j.atajadas} · PAS ${j.pasesCompletados}/${j.pases} · GC ${j.golesRecibidos || 0}`
                     : `G ${j.goles} · A ${j.asistencias} · PC ${j.pasesClave || 0} · TIR ${j.tiros} · PAS ${j.pasesCompletados}/${j.pases} · REC ${j.recuperaciones}`;
                 b += `
                     <div class="pm-player-row${j.esFigura ? ' is-mvp' : ''}">
                         <div class="pm-player-left">
-                            <div class="pm-player-name">${rol} <b>${escHtml(j.nombre)}</b>${apodoHtml} ${mvp}</div>
+                            <div class="pm-player-name">${rol} <b>${escHtml(j.nombre)}</b> ${mvp}</div>
                             <div class="pm-player-sub">${escHtml(j.resumen)}</div>
                             <div class="pm-player-nums">${escHtml(nums)}</div>
                         </div>

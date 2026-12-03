@@ -184,13 +184,13 @@ export const SKINS_ESPECIALES = {
     "team_agustintos": [
         {
             "slot": 0,
-            "kit": "player_agustintos_agus",
-            "nombre": "Agus"
+            "kit": "player_agustintos_minga",
+            "nombre": "Minga"
         },
         {
             "slot": 1,
-            "kit": "player_agustintos_nacho",
-            "nombre": "Nacho"
+            "kit": "player_agustintos_agus",
+            "nombre": "Agus"
         },
         {
             "slot": 2,

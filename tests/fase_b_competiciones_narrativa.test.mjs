@@ -358,12 +358,15 @@ describe('FASE B — Liga, Competiciones y Narrativa Deportiva (Etapas 5 a 13)',
         assert.equal(perfil.partidosMarcando, 3);
     });
 
-    it('Etapa 13 (Rivalidades): reconoce clásicos fundacionales y convierte duelos intensos en nuevos clásicos (>= 70/100)', () => {
+    it('Etapa 13 (Rivalidades): reconoce clásicos fundacionales (Retoneta vs Barranquineros) y convierte duelos intensos en nuevos clásicos (>= 70/100)', () => {
         let st = crearEstadoRivalidades();
-        const clasicoBase = consultarRivalidad(st, 'retoneta', 'el_boguero');
+        const clasicoBase = consultarRivalidad(st, 'retoneta', 'barranquineros');
         assert.equal(clasicoBase.esClasico, true);
         assert.ok(clasicoBase.nivel >= 70);
         assert.match(clasicoBase.textoNivel, /^RIVALIDAD \d+\/100$/);
+
+        const noClasicoBoguero = consultarRivalidad(st, 'retoneta', 'el_boguero');
+        assert.equal(noClasicoBoguero.esClasico, false);
 
         // Dos equipos sin clásico previo suben su rivalidad tras finales/remontadas hasta >= 70
         let cruce = consultarRivalidad(st, 'manchester_fichin', 'monarca');

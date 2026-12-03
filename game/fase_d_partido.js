@@ -44,6 +44,7 @@ Object.assign(Game.prototype, {
         this._ctrlArcade = null;
         this._ctrlComentarios = null;
         this._datosPrePartido = null;
+        this._clasicoAnunciadoEnPartido = false;
 
         // 1) En línea el servidor es autoritativo: solo inicializamos comentarios y pre-partido limpio
         const eqLocal = this._equipo(this.seleccion && this.seleccion.local);
@@ -384,16 +385,16 @@ Object.assign(Game.prototype, {
             if (txt) {
                 const col = bonus ? '#ffcc00' : (ev && ev.color) || '#ffcc00';
                 ctx.save();
-                ctx.fillStyle = 'rgba(12, 6, 28, 0.88)';
-                ctx.fillRect(W / 2 - 148, 45, 296, 20);
+                ctx.fillStyle = 'rgba(12, 6, 28, 0.90)';
+                ctx.fillRect(W / 2 - 156, 45, 312, 22);
                 ctx.strokeStyle = col;
                 ctx.lineWidth = 1.5;
-                ctx.strokeRect(W / 2 - 148, 45, 296, 20);
+                ctx.strokeRect(W / 2 - 156, 45, 312, 22);
                 ctx.fillStyle = col;
-                ctx.font = 'bold 10px Courier New';
+                ctx.font = 'bold 10px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(txt, W / 2, 55);
+                ctx.fillText(txt, W / 2, 56, 294);
                 ctx.restore();
             }
         }
@@ -404,31 +405,53 @@ Object.assign(Game.prototype, {
                 ? `🎯 ${this.modoDesafio.def.nombre}`
                 : `📖 CAP. ${this.modoHistoria.orden}: ${this.modoHistoria.objetivo}`;
             ctx.save();
-            ctx.fillStyle = 'rgba(4, 14, 30, 0.78)';
-            ctx.fillRect(W / 2 - 165, 44, 330, 17);
+            ctx.fillStyle = 'rgba(4, 14, 30, 0.82)';
+            ctx.fillRect(W / 2 - 172, 44, 344, 19);
             ctx.fillStyle = '#ffe580';
-            ctx.font = 'bold 9px Courier New';
+            ctx.font = '700 9.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const recorte = objTxt.length > 52 ? objTxt.slice(0, 51) + '…' : objTxt;
-            ctx.fillText(recorte, W / 2, 52.5);
+            const recorte = objTxt.length > 56 ? objTxt.slice(0, 55) + '…' : objTxt;
+            ctx.fillText(recorte, W / 2, 53.5, 326);
             ctx.restore();
+        }
+
+        // Saludo especial de Radio al iniciar un Clásico
+        if (
+            !this.enLinea &&
+            g.estado === EstadoPartido.EN_JUEGO &&
+            this._datosPrePartido &&
+            this._datosPrePartido.rivalidad &&
+            this._datosPrePartido.rivalidad.esClasico &&
+            !this._clasicoAnunciadoEnPartido &&
+            this._ctrlComentarios
+        ) {
+            this._clasicoAnunciadoEnPartido = true;
+            this._ctrlComentarios.disparar('clasico_inicio', {
+                vars: {
+                    equipo: this._datosPrePartido.local.nombre,
+                    detalle: this._datosPrePartido.rival.nombre,
+                },
+                prioridad: 2,
+                duracion: 3.0,
+                forzar: true,
+            });
         }
 
         // 3) Subtítulo cosmético de Celebración de Gol (Etapa 21)
         if (g.estado === EstadoPartido.CELEBRANDO_GOL && this._celebracionGolActiva) {
             const cel = this._celebracionGolActiva;
             ctx.save();
-            ctx.fillStyle = 'rgba(6, 15, 32, 0.88)';
-            ctx.fillRect(W / 2 - 140, CONFIG.HEIGHT * 0.68, 280, 24);
+            ctx.fillStyle = 'rgba(6, 15, 32, 0.90)';
+            ctx.fillRect(W / 2 - 154, CONFIG.HEIGHT * 0.68, 308, 25);
             ctx.strokeStyle = cel.id === 'especial' ? '#ffcc00' : '#4da3ff';
             ctx.lineWidth = 1.5;
-            ctx.strokeRect(W / 2 - 140, CONFIG.HEIGHT * 0.68, 280, 24);
+            ctx.strokeRect(W / 2 - 154, CONFIG.HEIGHT * 0.68, 308, 25);
             ctx.fillStyle = '#ffe580';
-            ctx.font = 'bold 10.5px Courier New';
+            ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`${cel.icono} ${cel.nombre} · ${cel.grito}`, W / 2, CONFIG.HEIGHT * 0.68 + 12);
+            ctx.fillText(`${cel.icono} ${cel.nombre} · ${cel.grito}`, W / 2, CONFIG.HEIGHT * 0.68 + 12.5, 290);
             ctx.restore();
         }
 
@@ -442,20 +465,20 @@ Object.assign(Game.prototype, {
         ) {
             const com = this._ctrlComentarios.actual;
             const alpha = Math.min(1, com.timer * 2.5);
-            const yBar = CONFIG.HEIGHT - 44;
+            const yBar = CONFIG.HEIGHT - 45;
             ctx.save();
             ctx.globalAlpha = alpha;
-            ctx.fillStyle = 'rgba(5, 13, 28, 0.90)';
-            ctx.fillRect(24, yBar, W - 48, 20);
+            ctx.fillStyle = 'rgba(5, 13, 28, 0.92)';
+            ctx.fillRect(20, yBar, W - 40, 22);
             ctx.strokeStyle = com.prioridad >= 3 ? '#ffcc00' : '#3a9bff';
             ctx.lineWidth = 1.5;
-            ctx.strokeRect(24, yBar, W - 48, 20);
+            ctx.strokeRect(20, yBar, W - 40, 22);
             ctx.fillStyle = com.prioridad >= 3 ? '#ffe580' : '#ffffff';
-            ctx.font = 'bold 10px Courier New';
+            ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             const linea = `📻 ${com.texto}`;
-            ctx.fillText(linea.length > 52 ? linea.slice(0, 51) + '…' : linea, W / 2, yBar + 10);
+            ctx.fillText(linea.length > 58 ? linea.slice(0, 57) + '…' : linea, W / 2, yBar + 11, W - 56);
             ctx.restore();
         }
     },
@@ -480,10 +503,10 @@ Object.assign(Game.prototype, {
 
         ctx.save();
         ctx.fillStyle = d.esFinal
-            ? 'rgba(18, 12, 3, 0.93)'
+            ? 'rgba(18, 12, 3, 0.94)'
             : d.esCompleta
-            ? 'rgba(9, 14, 28, 0.92)'
-            : 'rgba(2, 8, 23, 0.89)';
+            ? 'rgba(9, 14, 28, 0.93)'
+            : 'rgba(4, 10, 24, 0.90)';
         ctx.fillRect(0, 0, W, H);
 
         if (d.esCompleta) {
@@ -499,7 +522,7 @@ Object.assign(Game.prototype, {
             ctx.fillRect(0, 0, W, 250);
 
             ctx.strokeStyle = colorAcento;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.5;
             ctx.strokeRect(10, 10, W - 20, H - 20);
         }
 
@@ -507,23 +530,23 @@ Object.assign(Game.prototype, {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = colorAcento;
-        ctx.font = 'bold 18px Courier New';
+        ctx.font = '800 18px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 3;
-        ctx.strokeText(d.competicion, W / 2, 46);
-        ctx.fillText(d.competicion, W / 2, 46);
+        ctx.strokeText(d.competicion, W / 2, 46, W - 44);
+        ctx.fillText(d.competicion, W / 2, 46, W - 44);
 
         const lineaSub = d.subtitulo ? `${d.subtitulo} · ${d.importancia}` : d.importancia;
         ctx.fillStyle = '#dce8f7';
-        ctx.font = 'bold 10px Courier New';
-        ctx.fillText(lineaSub.length > 52 ? lineaSub.slice(0, 51) + '…' : lineaSub, W / 2, 68);
+        ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+        ctx.fillText(lineaSub, W / 2, 68, W - 48);
 
         // Escudos y nombres
-        const cy = d.esCompleta ? 182 : 215;
+        const cy = d.esCompleta ? 178 : 212;
         const leftX = W * 0.27;
         const rightX = W * 0.73;
-        const badgeW = 74;
-        const badgeH = 88;
+        const badgeW = 72;
+        const badgeH = 86;
 
         const pintarClub = (eq, cx, lado, meta) => {
             const col = this._teamColor(eq, lado === 'L' ? '#4da3ff' : '#ff6b6b');
@@ -549,24 +572,24 @@ Object.assign(Game.prototype, {
             }
 
             let label = String(meta.nombre || '').toUpperCase();
-            if (label.length > 12) label = label.slice(0, 11) + '…';
+            if (label.length > 14) label = label.slice(0, 13) + '…';
             label = this._nombreOnline(lado, label);
 
             ctx.fillStyle = '#fff';
-            ctx.font = 'bold 13px Courier New';
+            ctx.font = '800 13px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.strokeStyle = '#000';
             ctx.lineWidth = 3;
-            ctx.strokeText(label, cx, cy + 50);
-            ctx.fillText(label, cx, cy + 50);
+            ctx.strokeText(label, cx, cy + 50, 160);
+            ctx.fillText(label, cx, cy + 50, 160);
 
             if (meta.posicionTabla) {
                 ctx.fillStyle = '#ffe580';
-                ctx.font = 'bold 10px Courier New';
-                ctx.fillText(`#${meta.posicionTabla}° EN TABLA (${meta.puntosTabla} PTS)`, cx, cy + 66);
+                ctx.font = '700 10px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+                ctx.fillText(`#${meta.posicionTabla}° EN TABLA (${meta.puntosTabla} PTS)`, cx, cy + 66, 160);
             } else {
                 ctx.fillStyle = col;
-                ctx.font = '10px Courier New';
-                ctx.fillText(this.enLinea ? (lado === 'L' ? 'LOCAL' : 'VISITANTE') : (lado === 'L' ? 'TU EQUIPO' : 'RIVAL'), cx, cy + 66);
+                ctx.font = '700 10px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+                ctx.fillText(this.enLinea ? (lado === 'L' ? 'LOCAL' : 'VISITANTE') : (lado === 'L' ? 'TU EQUIPO' : 'RIVAL'), cx, cy + 66, 160);
             }
         };
 
@@ -583,73 +606,79 @@ Object.assign(Game.prototype, {
         }
 
         ctx.fillStyle = '#ffcc00';
-        ctx.font = 'bold 32px Courier New';
+        ctx.font = '900 30px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 4;
         ctx.strokeText('VS', W / 2, cy - 4);
         ctx.fillText('VS', W / 2, cy - 4);
 
         if (d.esCompleta && !this.enLinea) {
-            // Placa televisiva completa: rivalidad, historial cara a cara, racha/forma y clima
-            const boxX = 28;
-            const boxY = 278;
-            const boxW = W - 56;
-            const boxH = 154;
-            ctx.fillStyle = 'rgba(6, 18, 38, 0.90)';
+            // Placa televisiva completa: rivalidad, historial cara a cara, racha/forma y duelo de figuras
+            const boxX = 24;
+            const boxY = 274;
+            const boxW = W - 48;
+            const boxH = 158;
+            ctx.fillStyle = 'rgba(6, 18, 38, 0.92)';
             ctx.fillRect(boxX, boxY, boxW, boxH);
             ctx.strokeStyle = d.rivalidad.esClasico ? '#ff626c' : '#2f65a8';
             ctx.lineWidth = 2;
             ctx.strokeRect(boxX, boxY, boxW, boxH);
 
+            const maxInnerW = boxW - 24;
             ctx.fillStyle = d.rivalidad.esClasico ? '#ffd45a' : '#9ecbff';
-            ctx.font = 'bold 11px Courier New';
+            ctx.font = '800 11.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.fillText(
                 `${d.rivalidad.esClasico ? '🔥 ' : ''}${d.rivalidad.etiqueta} · ${d.rivalidad.textoNivel}`,
                 W / 2,
-                boxY + 24
+                boxY + 24,
+                maxInnerW
             );
 
             ctx.fillStyle = '#dce8f7';
-            ctx.font = '10px Courier New';
-            ctx.fillText(d.historialCaraACara, W / 2, boxY + 52);
+            ctx.font = '600 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+            ctx.fillText(d.historialCaraACara, W / 2, boxY + 52, maxInnerW);
 
             ctx.fillStyle = '#48e078';
-            ctx.font = 'bold 10px Courier New';
-            ctx.fillText(`TU MOMENTO: ${d.local.rachaTexto}`, W / 2, boxY + 80);
+            ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+            ctx.fillText(`TU MOMENTO: ${d.local.rachaTexto}`, W / 2, boxY + 80, maxInnerW);
 
             if (d.local.forma) {
                 ctx.fillStyle = d.local.forma.color || '#9ecbff';
-                ctx.font = '10px Courier New';
-                ctx.fillText(`ESTADO PLANTEL: ${d.local.forma.textoCorto}`, W / 2, boxY + 106);
+                ctx.font = '600 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+                ctx.fillText(`ESTADO PLANTEL: ${d.local.forma.textoCorto}`, W / 2, boxY + 106, maxInnerW);
             }
 
             ctx.fillStyle = '#ffe580';
-            ctx.font = 'bold 10px Courier New';
+            ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.fillText(
                 d.dueloFiguras ? d.dueloFiguras.textoCorto : `ESTADIO: ${d.climaTexto}`,
                 W / 2,
-                boxY + 132
+                boxY + 133,
+                maxInnerW
             );
         } else {
             // Presentación breve para partidos comunes
             if (!this.enLinea && eqL && eqR && eqL.id !== eqR.id) {
+                const pillX = 36;
+                const pillW = W - 72;
                 const pillY = 318;
-                ctx.fillStyle = 'rgba(10, 29, 56, 0.90)';
-                ctx.fillRect(46, pillY - 13, W - 92, 26);
+                ctx.fillStyle = 'rgba(10, 29, 56, 0.92)';
+                ctx.fillRect(pillX, pillY - 14, pillW, 28);
                 ctx.strokeStyle = '#3a9bff';
                 ctx.lineWidth = 1.5;
-                ctx.strokeRect(46, pillY - 13, W - 92, 26);
+                ctx.strokeRect(pillX, pillY - 14, pillW, 28);
                 ctx.fillStyle = '#9ecbff';
-                ctx.font = 'bold 10.5px Courier New';
+                ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
                 ctx.fillText(
                     d.dueloFiguras ? d.dueloFiguras.textoCorto : `${d.rivalidad.etiqueta} · ${d.local.rachaTexto}`,
                     W / 2,
-                    pillY
+                    pillY,
+                    pillW - 20
                 );
             }
             ctx.fillStyle = '#ffe580';
-            ctx.font = 'bold 10.5px Courier New';
-            ctx.fillText(`ESTADIO: ${d.climaTexto}`, W / 2, 358);
+            ctx.font = '700 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+            ctx.fillText(`ESTADIO: ${d.climaTexto}`, W / 2, 358, W - 48);
         }
 
         // Barra de progreso inferior
@@ -666,16 +695,17 @@ Object.assign(Game.prototype, {
         ctx.fillRect(bx + 2, by + 2, Math.max(0, (bw - 4) * progress), bh - 4);
 
         ctx.fillStyle = '#aab6c9';
-        ctx.font = '11px Courier New';
+        ctx.font = '600 11px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.fillText(
             !this.enLinea ? `Saliendo a la cancha… ${Math.ceil(t)}s (ESPACIO para saltar)` : `Sincronizando partido… ${Math.ceil(t)}s`,
             W / 2,
-            by + 26
+            by + 26,
+            W - 36
         );
 
         ctx.fillStyle = '#9ecbff';
-        ctx.font = '10.5px Courier New';
-        ctx.fillText('WASD / Joystick · SPRINT · ESPACIO tiro · E pase · R elevado · Q cambiar', W / 2, H - 36);
+        ctx.font = '600 10.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
+        ctx.fillText('WASD / Joystick · SPRINT · ESPACIO tiro · E pase · R elevado · Q cambiar', W / 2, H - 36, W - 36);
         ctx.restore();
         return true;
     },

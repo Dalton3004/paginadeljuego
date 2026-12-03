@@ -418,12 +418,12 @@ Object.assign(Game.prototype, {
             const col = ms <= 0 ? '#9db2ce' : (ms < 90 ? '#3ddc84' : (ms < 160 ? '#ffcc00' : '#ff5c66'));
             ctx.save();
             ctx.fillStyle = 'rgba(5, 11, 24, 0.72)';
-            ctx.fillRect(6, CONFIG.HEIGHT - 20, 96, 15);
+            ctx.fillRect(6, CONFIG.HEIGHT - 20, 102, 15);
             ctx.fillStyle = col;
             ctx.font = '700 9.5px system-ui, Arial, sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, 10, CONFIG.HEIGHT - 12.5);
+            ctx.fillText(label, 10, CONFIG.HEIGHT - 12.5, 94);
             ctx.restore();
         }
 
@@ -435,22 +435,22 @@ Object.assign(Game.prototype, {
             const alphaHint = segJugados > 4 ? Math.max(0, 1 - (segJugados - 4) / 1.5) : 1;
             ctx.save();
             ctx.globalAlpha = alphaHint;
-            ctx.fillStyle = 'rgba(5, 11, 24, 0.76)';
+            ctx.fillStyle = 'rgba(5, 11, 24, 0.78)';
             ctx.fillRect(16, CONFIG.HEIGHT - 24, W - 32, 19);
             ctx.fillStyle = '#dce8f8';
             ctx.font = '600 9.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('WASD/Flechas · Shift sprint · Espacio tiro · E pase · R alto · Q cambiar · Esc pausa', W / 2, CONFIG.HEIGHT - 14.5);
+            ctx.fillText('WASD/Flechas · Shift sprint · Espacio tiro · E pase · R alto · Q cambiar · Esc pausa', W / 2, CONFIG.HEIGHT - 14.5, W - 48);
             ctx.restore();
         }
     },
     _drawScoreBox(ctx, x, y, score, color, label, team) {
-        const w = 120;
+        const w = 122;
         const h = 29;
         ctx.save();
-        ctx.fillStyle = 'rgba(7, 17, 36, 0.9)';
-        ctx.strokeStyle = 'rgba(130, 175, 235, 0.35)';
+        ctx.fillStyle = 'rgba(7, 17, 36, 0.92)';
+        ctx.strokeStyle = 'rgba(130, 175, 235, 0.38)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x, y, w, h, 6);
@@ -460,7 +460,7 @@ Object.assign(Game.prototype, {
 
         // Franja lateral del color del equipo
         ctx.fillStyle = color;
-        ctx.fillRect(x + 1, y + 3, 3.5, h - 6);
+        ctx.fillRect(x + 1.5, y + 3, 3.5, h - 6);
 
         let tx = x + 9;
         const img = team ? this._badgeImage(team) : null;
@@ -476,19 +476,20 @@ Object.assign(Game.prototype, {
             tx = x + 33;
         }
         const textoCorto = String(label || '').length > 10 ? String(label).slice(0, 9) + '…' : String(label || '');
+        const maxNameW = Math.max(28, x + w - 29 - tx);
         ctx.fillStyle = '#e8f1ff';
         ctx.font = '700 9.5px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(textoCorto, tx, y + h / 2);
+        ctx.fillText(textoCorto, tx, y + h / 2, maxNameW);
 
         // Caja del marcador numérico con contraste alto
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
         ctx.fillRect(x + w - 26, y + 3, 23, h - 6);
         ctx.fillStyle = '#ffcc00';
         ctx.font = 'bold 15px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(score), x + w - 14.5, y + h / 2 + 0.5);
+        ctx.fillText(String(score), x + w - 14.5, y + h / 2 + 0.5, 21);
         ctx.restore();
     },
     _drawCartel(ctx) {

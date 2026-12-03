@@ -29,15 +29,15 @@ function rivalClasicoDe(clubId) {
         if (a === clubId) return b;
         if (b === clubId) return a;
     }
-    return clubId === 'el_boguero' ? 'retoneta' : 'el_boguero';
+    return clubId === 'barranquineros' ? 'retoneta' : 'barranquineros';
 }
 
 function elegirRivalDistinto(preferido, prohibidos = []) {
     const fallbackOrden = [
         'cattarino',
+        'barranquineros',
         'el_boguero',
         'macabro',
-        'barranquineros',
         'la_tikineta',
         'monarca',
         'trotenham',
@@ -57,7 +57,7 @@ export function construirCapitulosHistoria(clubProtagonistaId = 'retoneta') {
     const rDebut = elegirRivalDistinto('cattarino', [clubId]);
     const rClasico = rivalClasicoDe(clubId);
     const rCrisis = elegirRivalDistinto('macabro', [clubId, rClasico]);
-    const rRevancha = elegirRivalDistinto('barranquineros', [clubId, rDebut, rCrisis]);
+    const rRevancha = elegirRivalDistinto('el_boguero', [clubId, rDebut, rClasico, rCrisis]);
     const rClasif = elegirRivalDistinto('la_tikineta', [clubId, rClasico, rRevancha]);
     const rFinal = elegirRivalDistinto('monarca', [clubId, rClasif]);
 

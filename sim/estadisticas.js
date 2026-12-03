@@ -36,12 +36,11 @@ function crearAcumuladorEquipo() {
     };
 }
 
-function crearAcumuladorJugador({ id, profileId, nombre, apodo, numero, puesto, team, equipoId, isGK }) {
+function crearAcumuladorJugador({ id, profileId, nombre, numero, puesto, team, equipoId, isGK }) {
     return {
         id,
         profileId: profileId || '',
         nombre: nombre || id,
-        apodo: apodo || '',
         numero: numero || 0,
         puesto: puesto || (isGK ? 'ARQUERO' : 'CAMPO'),
         team: team === 'rival' ? 'rival' : 'local',
@@ -170,7 +169,6 @@ export class MatchStats {
                     id,
                     profileId,
                     nombre,
-                    apodo: p.apodo || (p.profile && p.profile.apodo) || '',
                     numero: p.numero || (p.profile && p.profile.numero) || 0,
                     puesto: p.puesto || (p.profile && p.profile.puesto) || '',
                     team,
@@ -184,7 +182,6 @@ export class MatchStats {
                 if (p.nombre) acum.nombre = p.nombre;
                 if (eqId) acum.equipoId = eqId;
                 if (profileId) acum.profileId = profileId;
-                if (p.apodo) acum.apodo = p.apodo;
                 if (p.numero) acum.numero = p.numero;
                 if (p.puesto) acum.puesto = p.puesto;
             }
@@ -207,7 +204,6 @@ export class MatchStats {
                 id,
                 profileId: p.profileId || (p.profile && p.profile.id) || '',
                 nombre,
-                apodo: p.apodo || (p.profile && p.profile.apodo) || '',
                 numero: p.numero || (p.profile && p.profile.numero) || 0,
                 puesto: p.puesto || (p.profile && p.profile.puesto) || '',
                 team,

@@ -8,9 +8,9 @@
  */
 
 export const CLASICOS_FUNDACIONALES = [
-    ['retoneta', 'el_boguero', 76, 'EL SUPERCLÁSICO CHAQUITO'],
+    ['retoneta', 'barranquineros', 78, 'EL SUPERCLÁSICO CHAQUITO'],
     ['macabro', 'agustintos', 74, 'CLÁSICO DE LA NOCHE'],
-    ['barranquineros', 'la_tikineta', 72, 'CLÁSICO DEL BUEN PIE'],
+    ['el_boguero', 'la_tikineta', 72, 'CHOQUE DE ESTILOS'],
     ['barrio_fino', 'choborra', 72, 'CLÁSICO DE LA ESQUINA'],
     ['cattarino', 'norwhisky', 70, 'CLÁSICO DEL POTRERO'],
     ['trotenham', 'monarca', 70, 'CLÁSICO DE LA CORONA'],
@@ -63,15 +63,45 @@ export function normalizarEstadoRivalidades(raw) {
     if (!raw || typeof raw !== 'object' || !raw.pares || typeof raw.pares !== 'object') {
         return base;
     }
+    const paresFundacionales = new Set(
+        CLASICOS_FUNDACIONALES.map(([a, b]) => claveParEquipos(a, b)).filter(Boolean)
+    );
     for (const [k, v] of Object.entries(raw.pares)) {
         if (!v || typeof v !== 'object') continue;
-        const previo = base.pares[k] || {};
-        base.pares[k] = {
+        const partes = k.split('::');
+        if (partes.length !== 2 || !partes[0] || !partes[1] || partes[0] === partes[1]) continue;
+        const kNorm = claveParEquipos(partes[0], partes[1]);
+        const esFundacionalVigente = paresFundacionales.has(kNorm);
+        // Migrar partidas previas donde retoneta::el_boguero figuraba como clásico fundacional
+        if (v.fundacional && !esFundacionalVigente) {
+            const pjPrev = Math.max(0, parseInt(v.pj, 10) || 0);
+            if (pjPrev === 0) continue;
+            const [p1, p2] = partes[0] < partes[1] ? [partes[0], partes[1]] : [partes[1], partes[0]];
+            base.pares[kNorm] = {
+                eq1: p1,
+                eq2: p2,
+                nivel: Math.max(15, Math.min(45, Math.round(Number(v.nivel) || 25))),
+                fundacional: false,
+                nombreClasico: '',
+                pj: pjPrev,
+                g1: Math.max(0, parseInt(v.g1, 10) || 0),
+                g2: Math.max(0, parseInt(v.g2, 10) || 0),
+                empates: Math.max(0, parseInt(v.empates, 10) || 0),
+                rachaEquipo: String(v.rachaEquipo || ''),
+                rachaVictorias: Math.max(0, parseInt(v.rachaVictorias, 10) || 0),
+                ultimoResultado: String(v.ultimoResultado || ''),
+            };
+            continue;
+        }
+        const previo = base.pares[kNorm] || {};
+        base.pares[kNorm] = {
             eq1: String(v.eq1 || previo.eq1 || ''),
             eq2: String(v.eq2 || previo.eq2 || ''),
             nivel: Math.max(0, Math.min(100, Math.round(Number(v.nivel) || previo.nivel || 20))),
-            fundacional: !!(v.fundacional || previo.fundacional),
-            nombreClasico: String(v.nombreClasico || previo.nombreClasico || ''),
+            fundacional: Boolean(esFundacionalVigente || previo.fundacional),
+            nombreClasico: esFundacionalVigente
+                ? String(previo.nombreClasico || v.nombreClasico || '')
+                : String(v.nombreClasico || previo.nombreClasico || ''),
             pj: Math.max(0, parseInt(v.pj, 10) || 0),
             g1: Math.max(0, parseInt(v.g1, 10) || 0),
             g2: Math.max(0, parseInt(v.g2, 10) || 0),

@@ -317,8 +317,8 @@
 .menu-nav-group {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
-    padding: var(--sp-4);
+    gap: 6px;
+    padding: 12px 14px;
     border-radius: var(--radius-md);
     background: var(--bg-glass);
     border: 1px solid var(--border-subtle);
@@ -337,20 +337,21 @@
 
 .menu-nav-list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-2);
+    grid-template-columns: 1fr;
+    gap: 6px;
 }
 
 .menu-nav-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-2);
-    min-height: 50px;
-    padding: 10px 12px;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    box-sizing: border-box;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-subtle);
-    background: rgba(16, 36, 68, 0.78);
+    background: rgba(16, 36, 68, 0.8);
     color: var(--text-primary);
     text-align: left;
     cursor: pointer;
@@ -361,20 +362,29 @@
 .menu-nav-item:hover {
     background: var(--bg-card-hover);
     border-color: var(--accent-cyan);
-    transform: translateY(-1px);
+    transform: translateX(2px);
+}
+
+.menu-nav-item .ui-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    padding: 3px 9px;
 }
 
 .menu-nav-item-main {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     min-width: 0;
+    flex: 1;
 }
 
 .menu-nav-ico {
     font-size: 1.15rem;
     line-height: 1;
     flex-shrink: 0;
+    width: 22px;
+    text-align: center;
 }
 
 .menu-nav-txt {
@@ -684,7 +694,10 @@
         justify-content: space-between;
         gap: 8px;
         min-height: 82px;
-        padding: 12px 14px;
+        min-width: 0;
+        overflow: hidden;
+        box-sizing: border-box;
+        padding: 11px 12px;
         border-radius: var(--radius-md);
         border: 1px solid var(--border-default);
         background: var(--bg-glass);
@@ -702,15 +715,26 @@
 
     .menu-mob-card-top {
         width: 100%;
+        min-width: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
     }
 
+    .menu-mob-card-top .ui-badge {
+        font-size: 10px;
+        padding: 3px 7px;
+        letter-spacing: 0.2px;
+        max-width: calc(100% - 28px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     .menu-mob-ico {
-        font-size: 1.35rem;
+        font-size: 1.3rem;
         line-height: 1;
+        flex-shrink: 0;
     }
 
     .menu-mob-title {
@@ -975,6 +999,9 @@
     position: fixed;
     inset: 0;
     z-index: 18;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
     overflow-y: auto;
     overflow-x: hidden;
     background:
@@ -985,8 +1012,16 @@
 }
 
 #team-select .ts-wrap {
+    width: min(100%, var(--container-lg));
     max-width: var(--container-lg);
+    max-height: none;
+    overflow: visible;
     margin: 0 auto;
+    padding: clamp(16px, 2.4vw, 28px);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-default);
+    background: linear-gradient(175deg, rgba(15, 34, 65, 0.96) 0%, rgba(8, 18, 36, 0.98) 100%);
+    box-shadow: var(--shadow-lg);
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
@@ -1144,12 +1179,19 @@
 }
 
 #team-select .ts-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    box-sizing: border-box;
+    overflow: hidden;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-default);
-    background: linear-gradient(175deg, rgba(19, 41, 77, 0.95) 0%, rgba(9, 20, 40, 0.98) 100%);
+    background: linear-gradient(175deg, rgba(19, 41, 77, 0.96) 0%, rgba(8, 19, 38, 0.99) 100%);
     padding: 12px 12px 14px;
     gap: 8px;
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
@@ -1165,16 +1207,22 @@
 }
 
 #team-select .ts-bar {
+    width: 100%;
     height: 6px;
     border-radius: var(--radius-pill);
 }
 
 #team-select .ts-name {
+    display: block;
+    width: 100%;
+    padding: 0 4px;
+    box-sizing: border-box;
     font-family: var(--font-ui);
     font-size: var(--fs-body);
     font-weight: 800;
     color: var(--text-primary);
     line-height: 1.25;
+    overflow-wrap: break-word;
 }
 
 .ts-meta-row {
@@ -1183,47 +1231,74 @@
     justify-content: center;
     gap: 8px;
     flex-wrap: wrap;
+    width: 100%;
 }
 
 .ts-stars {
     font-family: var(--font-ui);
     font-size: var(--fs-micro);
     letter-spacing: 1px;
+    line-height: 1.1;
     color: var(--accent-gold);
 }
 
 .ts-siglas {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-family: var(--font-ui);
     font-size: 11px;
-    font-weight: 700;
-    padding: 2px 6px;
+    font-weight: 800;
+    line-height: 1.1;
+    padding: 3px 7px;
     border-radius: var(--radius-xs);
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     color: var(--text-secondary);
 }
 
-.ts-fav-pill {
+.ts-fav-pill,
+#team-select .ts-clasico-pill,
+#team-select .ts-warn {
+    position: static !important;
+    inset: auto !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 100%;
+    box-sizing: border-box;
     font-family: var(--font-ui);
     font-size: 11px;
     font-weight: 800;
-    padding: 2px 8px;
+    line-height: 1.2;
+    padding: 4px 10px;
     border-radius: var(--radius-pill);
+    text-align: center;
+}
+
+.ts-fav-pill {
     background: rgba(255, 204, 0, 0.18);
-    border: 1px solid rgba(255, 204, 0, 0.5);
+    border: 1px solid rgba(255, 204, 0, 0.52);
     color: var(--accent-gold);
 }
 
-#team-select .ts-clasico-pill,
+#team-select .ts-clasico-pill {
+    background: rgba(120, 22, 32, 0.85);
+    border: 1px solid rgba(255, 98, 108, 0.7);
+    color: #ffe580;
+}
+
 #team-select .ts-warn {
-    font-family: var(--font-ui);
-    font-size: 11px;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: var(--radius-pill);
+    background: rgba(255, 170, 51, 0.18);
+    border: 1px solid rgba(255, 170, 51, 0.5);
+    color: #ffd48a;
 }
 
 /* Tarjetas de dificultad y táctica legibles */
 #team-select .ts-diff {
+    display: flex;
+    flex-direction: column;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-default);
     background: linear-gradient(175deg, rgba(18, 39, 74, 0.95) 0%, rgba(9, 20, 40, 0.98) 100%);
@@ -1231,6 +1306,7 @@
     gap: 10px;
     text-align: left;
     align-items: flex-start;
+    box-sizing: border-box;
     box-shadow: var(--shadow-md);
 }
 
@@ -1246,12 +1322,14 @@
 #team-select .ts-diff-name {
     font-family: var(--font-display);
     font-size: var(--fs-h2);
+    line-height: 1.35;
 }
 
 #team-select .ts-diff-lema {
     font-family: var(--font-ui);
     font-size: var(--fs-body);
     font-weight: 700;
+    line-height: 1.35;
     color: var(--text-primary);
 }
 
@@ -1281,6 +1359,11 @@
     gap: 8px;
 }
 
+#team-select .ts-actions .action-btn {
+    width: auto;
+    margin-top: 0;
+}
+
 @media (max-width: 760px) {
     #team-select #ts-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1307,12 +1390,14 @@
     }
 }
 
-@media (max-width: 350px) {
-    #team-select #ts-grid {
+@media (max-width: 460px) {
+    .ts-actions-left {
         grid-template-columns: 1fr;
     }
+}
 
-    .ts-actions-left {
+@media (max-width: 350px) {
+    #team-select #ts-grid {
         grid-template-columns: 1fr;
     }
 }

@@ -55,7 +55,6 @@ export class Jugador {
         this.profile = opts.profile || null; // referencia inmutable a PlayerProfile (sin copias por frame)
         this.slot = opts.slot != null ? opts.slot : (this.isGK ? 'gk' : 0);
         this.nombre = opts.nombre || '';
-        this.apodo = opts.apodo || '';
         this.numero = opts.numero || 0;
         this.puesto = opts.puesto || (this.isGK ? 'ARQUERO' : 'CAMPO');
         this.pierna = opts.pierna || 'DERECHA';
@@ -115,7 +114,6 @@ export class Jugador {
         this.profile = perfil;
         this.profileId = perfil.id || this.profileId;
         this.nombre = perfil.nombre || this.nombre;
-        this.apodo = perfil.apodo || '';
         this.numero = perfil.numero || this.numero;
         this.puesto = perfil.puesto || this.puesto;
         this.pierna = perfil.pierna || 'DERECHA';

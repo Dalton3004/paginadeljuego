@@ -39,7 +39,7 @@ export const PLANTELES = {
         gk: 'Polaco',
     },
     agustintos: {
-        campo: ['Agus', 'Nacho', 'Fede'],
+        campo: ['Minga', 'Agus', 'Fede'],
         gk: 'Oso',
     },
     trotenham: {
@@ -122,7 +122,6 @@ export function asignarNombresPlantel(players, { localId = '', rivalId = '', apl
         p.equipoId = eqId || p.equipoId || '';
         p.profile = perfil || null;
         p.profileId = perfil ? perfil.id : `${p.equipoId || team}_${slot}`;
-        p.apodo = perfil ? perfil.apodo : '';
         p.numero = perfil ? perfil.numero : slot === 'gk' ? 1 : slot + 2;
         p.puesto = perfil ? perfil.puesto : slot === 'gk' ? 'ARQUERO' : puestosDefault[slot] || 'CAMPO';
         p.pierna = perfil ? perfil.pierna : 'DERECHA';

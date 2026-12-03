@@ -197,6 +197,23 @@ Object.assign(Game.prototype, {
                 </div>
             </div>
         `;
+
+        if (this._miClubTab === 'resumen') {
+            const pintarSpritesPlantel = () => {
+                if (!this._miClubVisible()) return;
+                for (const j of ficha.plantelDetallado || []) {
+                    const cv = root.querySelector(`canvas[data-mc-sprite="${j.id}"]`);
+                    if (cv && typeof this._drawPlayerSpritePreview === 'function') {
+                        this._drawPlayerSpritePreview(cv, j, ficha.equipo);
+                    }
+                }
+            };
+            if (this.assets && this.assets.atlas && this.assets.atlas.width) {
+                pintarSpritesPlantel();
+            } else if (typeof this._ensureMatchAssets === 'function') {
+                this._ensureMatchAssets(pintarSpritesPlantel);
+            }
+        }
     },
 
     _htmlMiClubResumen(f) {
@@ -232,18 +249,55 @@ Object.assign(Game.prototype, {
                         : 'Clic para abrir ficha oficial completa';
                 return `
                     <div class="mc-player-chip is-interactive ${j.slot === 'gk' ? 'gk' : ''}" role="button" tabindex="0" data-mc-player="${escClub(j.id || '')}" data-mc-club="${escClub(f.equipo.id)}">
-                        <div class="mc-player-top">
-                            <span>#${j.numero || 1} · ${escClub(j.puesto)}</span>
-                            <em class="ui-rating-badge ${j.media >= 82 ? 'elite' : 'good'}">${j.media}</em>
+                        <div class="mc-player-card-inner">
+                            <canvas class="mc-player-mini-sprite" width="52" height="74" data-mc-sprite="${escClub(j.id || '')}"></canvas>
+                            <div class="mc-player-card-copy">
+                                <div class="mc-player-top">
+                                    <span>#${j.numero || 1} · ${escClub(j.puesto)}</span>
+                                    <em class="ui-rating-badge ${j.media >= 82 ? 'elite' : 'good'}">${j.media}</em>
+                                </div>
+                                <b>${escClub(j.nombre)}</b>
+                                <small class="mc-player-attrs">${statsLinea}</small>
+                                <small class="mc-player-attrs" style="color:var(--accent-gold)">${escClub(histLinea)}</small>
+                                ${chipsRasgos ? `<div class="mc-traits-row">${chipsRasgos}</div>` : ''}
+                            </div>
                         </div>
-                        <b>${escClub(j.nombre)}${j.apodo ? ` <small style="font-weight:600;color:var(--accent-cyan)">"${escClub(j.apodo)}"</small>` : ''}</b>
-                        <small class="mc-player-attrs">${statsLinea}</small>
-                        <small class="mc-player-attrs" style="color:var(--accent-gold)">${escClub(histLinea)}</small>
-                        ${chipsRasgos ? `<div class="mc-traits-row">${chipsRasgos}</div>` : ''}
                     </div>
                 `;
             })
             .join('');
+
+        const lid = f.lideresPlantel || null;
+        const lideresHtml = lid
+            ? `
+            <div class="nw-rep-card" style="margin-top:8px">
+                <div class="pm-sec-title">CUADRO DE HONOR INDIVIDUAL DEL PLANTEL</div>
+                <div class="mc-leaders-grid">
+                    <div class="mc-leader-box">
+                        <span>👟 Goleador del Club</span>
+                        <b>${escClub(lid.goleador ? lid.goleador.nombre : '—')}</b>
+                        <small>${lid.goleador ? `${lid.goleador.valor} goles · ${escClub(lid.goleador.sub)}` : 'Sin datos'}</small>
+                    </div>
+                    <div class="mc-leader-box">
+                        <span>🎯 Máximo Asistidor</span>
+                        <b>${escClub(lid.asistidor ? lid.asistidor.nombre : '—')}</b>
+                        <small>${lid.asistidor ? `${lid.asistidor.valor} asist. · ${escClub(lid.asistidor.sub)}` : 'Sin datos'}</small>
+                    </div>
+                    <div class="mc-leader-box">
+                        <span>🧤 Arquero Guardián</span>
+                        <b>${escClub(lid.arquero ? lid.arquero.nombre : '—')}</b>
+                        <small>${lid.arquero ? `${lid.arquero.valor} atajadas · ${escClub(lid.arquero.sub)}` : 'Sin datos'}</small>
+                    </div>
+                    <div class="mc-leader-box">
+                        <span>⭐ Más Veces Figura</span>
+                        <b>${escClub(lid.figura ? lid.figura.nombre : '—')}</b>
+                        <small>${lid.figura ? `${lid.figura.valor} MVP · ${escClub(lid.figura.sub)}` : 'Sin datos'}</small>
+                    </div>
+                </div>
+                ${lid.proximoHito ? `<div class="mc-milestone-banner">${escClub(lid.proximoHito)}</div>` : ''}
+            </div>
+            `
+            : '';
 
         return `
             <div class="nw-rep-card">
@@ -262,7 +316,7 @@ Object.assign(Game.prototype, {
             </div>
 
             <div class="nw-rep-card" style="margin-top:8px">
-                <div class="pm-sec-title">PLANTEL F8 · ATRIBUTOS Y RASGOS</div>
+                <div class="pm-sec-title">PLANTEL F8 · IDENTIDAD VISUAL Y ATRIBUTOS</div>
                 <div class="mc-squad-grid">${cartasPlantel}</div>
                 <div class="mc-kits-row">
                     <div class="mc-kit-swatch">
@@ -276,8 +330,10 @@ Object.assign(Game.prototype, {
                 </div>
             </div>
 
+            ${lideresHtml}
+
             <div class="nw-rep-card" style="margin-top:8px">
-                <div class="pm-sec-title">PRESTIGIO Y TÍTULOS HONORÍFICOS</div>
+                <div class="pm-sec-title">PRESTIGIO Y LOGROS DE TRAYECTORIA</div>
                 <div class="nw-titles-grid">${titulosRep}</div>
             </div>
         `;

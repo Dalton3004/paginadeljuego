@@ -179,7 +179,6 @@ export function construirDatosPrePartido({
         return {
             id: mejor.id,
             nombre: mejor.nombre,
-            apodo: mejor.apodo,
             numero: mejor.numero,
             puesto: mejor.puesto,
             media: mejor.media,

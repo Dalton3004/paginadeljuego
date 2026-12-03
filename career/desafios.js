@@ -28,7 +28,7 @@ export const DESAFIOS_CATALOGO = [
         dificultad: 'normal',
         clima: 'noche',
         equipoSugerido: 'retoneta',
-        rivalSugerido: 'el_boguero',
+        rivalSugerido: 'barranquineros',
         umbralOro: 1450,
         umbralPlata: 1150,
     },

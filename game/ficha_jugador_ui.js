@@ -176,7 +176,6 @@ Object.assign(Game.prototype, {
                             </div>
                             <canvas id="pc-big-sprite" class="pc-sprite-big" width="128" height="178"></canvas>
                             <h3 class="pc-player-name">${escHtml(jug.nombre)}</h3>
-                            ${jug.apodo ? `<div class="pc-player-nick">"${escHtml(jug.apodo)}"</div>` : ''}
                             <div class="pc-tags-row">
                                 <span class="ui-badge gold">${escHtml(jug.puesto)}</span>
                                 <span class="ui-badge">PIE: ${escHtml(jug.pierna)}</span>

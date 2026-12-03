@@ -54,6 +54,10 @@ const PLANTILLAS_RADIO = {
     arcade_evento: [
         { id: 'arc_ev_1', texto: '⚡ ¡REGLA ARCADE ACTIVA: {DETALLE}!', audioKey: 'vox_arcade_evento' },
     ],
+    clasico_inicio: [
+        { id: 'cla_ini_1', texto: '🔥 ¡SE JUEGA EL CLÁSICO: {EQUIPO} VS {DETALLE}!', audioKey: 'vox_clasico_inicio_1' },
+        { id: 'cla_ini_2', texto: '🔥 ¡CLÁSICO EN MARCHA! ¡EL BARRIO MIRA ESTE PARTIDO!', audioKey: 'vox_clasico_inicio_2' },
+    ],
 };
 
 function formatearTexto(plantilla, vars = {}) {

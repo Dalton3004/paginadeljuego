@@ -133,10 +133,55 @@ export function construirFichaMiClub(
         historiaCompletada,
     });
 
+    // Cuadro de Honor Individual y Próximo Hito del Plantel (progresión real)
+    const campoPlantel = plantelDetallado.filter((j) => j.slot !== 'gk');
+    const arqPlantel = plantelDetallado.find((j) => j.slot === 'gk') || plantelDetallado[3] || null;
+    const ordenarPor = (arr, campo, desempate = 'pj') =>
+        arr
+            .slice()
+            .sort(
+                (a, b) =>
+                    (b.historial[campo] || 0) - (a.historial[campo] || 0) ||
+                    (b.historial[desempate] || 0) - (a.historial[desempate] || 0) ||
+                    b.media - a.media
+            )[0] || null;
+
+    const topGol = ordenarPor(plantelDetallado, 'goles', 'mvp');
+    const topAsist = ordenarPor(plantelDetallado, 'asistencias', 'pj');
+    const topMvp = ordenarPor(plantelDetallado, 'mvp', 'goles');
+
+    const escalonesGol = [5, 10, 25, 50, 100];
+    const golesTop = topGol ? topGol.historial.goles || 0 : 0;
+    const metaGol = escalonesGol.find((m) => golesTop < m) || golesTop + 25;
+    const faltanGoles = Math.max(1, metaGol - golesTop);
+    const proximoHito =
+        pj === 0
+            ? `Jugá tu primer partido con ${eq.corto || eq.nombre} para inaugurar el Cuadro de Honor del plantel.`
+            : topGol && golesTop > 0
+            ? `🎯 Próximo hito: ${topGol.nombre} está a ${faltanGoles} gol${faltanGoles === 1 ? '' : 'es'} de alcanzar los ${metaGol} tantos con el club.`
+            : `🎯 Próximo hito: anotá con tus delanteros (${campoPlantel.map((x) => x.nombre).join(', ')}) para estrenar la tabla histórica de goleadores.`;
+
+    const lideresPlantel = {
+        goleador: topGol
+            ? { nombre: topGol.nombre, valor: topGol.historial.goles || 0, sub: `${topGol.historial.pj || 0} PJ` }
+            : null,
+        asistidor: topAsist
+            ? { nombre: topAsist.nombre, valor: topAsist.historial.asistencias || 0, sub: `${topAsist.historial.pj || 0} PJ` }
+            : null,
+        arquero: arqPlantel
+            ? { nombre: arqPlantel.nombre, valor: arqPlantel.historial.atajadas || 0, sub: `${vallasInvictas} vallas en 0` }
+            : null,
+        figura: topMvp
+            ? { nombre: topMvp.nombre, valor: topMvp.historial.mvp || 0, sub: `OVR ${topMvp.media}` }
+            : null,
+        proximoHito,
+    };
+
     return {
         equipo: eq,
         plantel,
         plantelDetallado,
+        lideresPlantel,
         forma,
         celebraciones,
         celebracionEquipada: stCarrera.celebracionEquipada || 'normal',

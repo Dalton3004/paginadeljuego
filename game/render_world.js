@@ -17,74 +17,257 @@ export function limpiarPlayerRenderCache() {
     PLAYER_RENDER_CACHE.clear();
 }
 
-function pintarCapasPixelJugador(tctx, f, vis, isGK) {
+function hexARgb(hex) {
+    if (typeof hex !== 'string') return null;
+    const s = hex.trim().replace(/^#/, '');
+    if (s.length === 3) {
+        return [
+            parseInt(s[0] + s[0], 16) || 0,
+            parseInt(s[1] + s[1], 16) || 0,
+            parseInt(s[2] + s[2], 16) || 0,
+        ];
+    }
+    if (s.length >= 6) {
+        return [
+            parseInt(s.slice(0, 2), 16) || 0,
+            parseInt(s.slice(2, 4), 16) || 0,
+            parseInt(s.slice(4, 6), 16) || 0,
+        ];
+    }
+    return null;
+}
+
+function esPixelPiel(r, g, b) {
+    return (
+        r >= 205 &&
+        g >= 100 &&
+        g <= 195 &&
+        b >= 65 &&
+        b <= 160 &&
+        r - b >= 68 &&
+        r - g >= 45
+    );
+}
+
+function clampByte(v) {
+    return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+}
+
+function pintarCapasPixelJugador(tctx, frameName, f, vis, isGK) {
     if (!vis || f.w < 16 || f.h < 16) return;
-    tctx.save();
-    // source-atop garantiza que ningún píxel personalizado se salga jamás de la silueta del sprite
-    tctx.globalCompositeOperation = 'source-atop';
+    const fn = String(frameName || '');
+    const esEspalda = fn.startsWith('U_');
+    const esBarrida = fn.startsWith('SL_');
+    const esVueloGK = isGK && fn !== 'GK_stand' && fn !== 'GK_ready';
 
-    const esTumbado = f.h < 92; // barrida o estirada horizontal de arquero
+    let usoPixelExacto = false;
+    if (typeof tctx.getImageData === 'function' && typeof tctx.putImageData === 'function' && !esVueloGK) {
+        try {
+            const imgData = tctx.getImageData(0, 0, f.w, f.h);
+            const d = imgData.data;
+            const w = f.w;
+            const h = f.h;
 
-    // 1) Pelo / Cabeza (se respeta intacto en skins con dibujo propio en atlas como Fabri/Mariano/Reta)
-    if (vis.peloEstilo && vis.peloEstilo !== 'propio_atlas' && vis.peloColor && !esTumbado) {
-        const headTop = 2;
-        let headH = Math.max(8, Math.round(f.h * 0.14));
-        if (vis.peloEstilo === 'largo' || vis.peloEstilo === 'rulos') {
-            headH = Math.max(11, Math.round(f.h * 0.19));
-        } else if (vis.peloEstilo === 'rapado') {
-            headH = Math.max(6, Math.round(f.h * 0.10));
-        }
-        tctx.fillStyle = vis.peloColor;
-        tctx.globalAlpha = vis.peloEstilo === 'calvo' ? 0.52 : (vis.peloEstilo === 'rapado' ? 0.48 : 0.62);
-        tctx.fillRect(0, headTop, f.w, headH);
+            // 1) Pelo pixel-art en 3 tonos reales (respeta intactos a Fabri, Mariano y Reta con dibujo propio en atlas)
+            if (vis.peloEstilo && vis.peloEstilo !== 'propio_atlas' && vis.peloColor) {
+                const rgbBase =
+                    vis.peloEstilo === 'calvo'
+                        ? [244, 152, 114]
+                        : hexARgb(vis.peloColor);
+                if (rgbBase) {
+                    const crownTop = 6;
+                    const crownBot = Math.min(h - 1, isGK ? 22 : 27);
+                    const xMinC = esBarrida ? 6 : 10;
+                    const xMaxC = esBarrida ? Math.min(w - 4, 80) : w - 10;
+                    const muestra = [];
+                    let minLum = 255;
+                    let maxLum = 0;
 
-        if (vis.peloEstilo === 'cresta') {
-            tctx.globalAlpha = 0.80;
-            const cw = Math.max(6, Math.round(f.w * 0.16));
-            tctx.fillRect(Math.round(f.px - cw / 2), 0, cw, headH + 2);
-        } else if (vis.peloEstilo === 'barba') {
-            tctx.globalAlpha = 0.55;
-            const jawY = Math.round(f.h * 0.21);
-            tctx.fillRect(Math.round(f.px - 10), jawY, 20, 6);
+                    for (let y = crownTop; y <= crownBot; y++) {
+                        for (let x = xMinC; x < xMaxC; x++) {
+                            const i = (y * w + x) * 4;
+                            if (d[i + 3] <= 128) continue;
+                            const r = d[i], g = d[i + 1], b = d[i + 2];
+                            const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                            if (mx <= 10 || esPixelPiel(r, g, b)) continue;
+                            const lum = r * 0.299 + g * 0.587 + b * 0.114;
+                            if (lum < minLum) minLum = lum;
+                            if (lum > maxLum) maxLum = lum;
+                            let visto = false;
+                            for (let k = 0; k < muestra.length; k++) {
+                                const c = muestra[k];
+                                if (Math.abs(r - c[0]) + Math.abs(g - c[1]) + Math.abs(b - c[2]) <= 12) {
+                                    visto = true;
+                                    break;
+                                }
+                            }
+                            if (!visto && muestra.length < 20) muestra.push([r, g, b]);
+                        }
+                    }
+
+                    if (muestra.length > 0) {
+                        const [br, bg, bb] = rgbBase;
+                        const sombra = [clampByte(br * 0.74), clampByte(bg * 0.71), clampByte(bb * 0.66)];
+                        const medio = [br, bg, bb];
+                        const luz = [
+                            clampByte(br * 1.15 + 28),
+                            clampByte(bg * 1.14 + 24),
+                            clampByte(bb * 1.08 + 16),
+                        ];
+                        const crestaLuz = [
+                            clampByte(br * 1.22 + 40),
+                            clampByte(bg * 1.20 + 34),
+                            clampByte(bb * 1.12 + 22),
+                        ];
+                        const spanLum = Math.max(10, maxLum - minLum);
+                        const maxHeadY = esEspalda
+                            ? Math.min(h - 1, 64)
+                            : isGK
+                            ? Math.min(h - 1, 31)
+                            : esBarrida
+                            ? Math.min(h - 1, 56)
+                            : Math.min(h - 1, 54);
+                        const maxHeadX = esBarrida ? Math.min(w, 82) : w;
+                        const cxHead = esBarrida ? 38 : f.px || Math.round(w / 2);
+
+                        const vinchaRgb =
+                            vis.accesorio === 'vincha' && vis.accesorioColor && !esBarrida
+                                ? hexARgb(vis.accesorioColor)
+                                : null;
+
+                        for (let y = 5; y <= maxHeadY; y++) {
+                            for (let x = 0; x < maxHeadX; x++) {
+                                const i = (y * w + x) * 4;
+                                if (d[i + 3] <= 128) continue;
+                                const r = d[i], g = d[i + 1], b = d[i + 2];
+                                const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                                if (mx <= 10 || esPixelPiel(r, g, b)) continue;
+
+                                let esPelo = false;
+                                for (let k = 0; k < muestra.length; k++) {
+                                    const c = muestra[k];
+                                    if (Math.abs(r - c[0]) + Math.abs(g - c[1]) + Math.abs(b - c[2]) <= 68) {
+                                        esPelo = true;
+                                        break;
+                                    }
+                                }
+                                if (!esPelo) continue;
+
+                                // Vincha pixel-art integrada sobre la frente/cabello
+                                if (vinchaRgb && y >= 25 && y <= 28) {
+                                    const esSombraVincha = y === 28;
+                                    d[i] = esSombraVincha ? clampByte(vinchaRgb[0] * 0.8) : vinchaRgb[0];
+                                    d[i + 1] = esSombraVincha ? clampByte(vinchaRgb[1] * 0.8) : vinchaRgb[1];
+                                    d[i + 2] = esSombraVincha ? clampByte(vinchaRgb[2] * 0.8) : vinchaRgb[2];
+                                    continue;
+                                }
+
+                                const lum = r * 0.299 + g * 0.587 + b * 0.114;
+                                const t = (lum - minLum) / spanLum;
+                                let tono = t < 0.34 ? sombra : t > 0.70 ? luz : medio;
+
+                                if (vis.peloEstilo === 'cresta' && Math.abs(x - cxHead) <= 4 && y <= 26) {
+                                    tono = crestaLuz;
+                                } else if (vis.peloEstilo === 'rapado' && y >= 26) {
+                                    // Degradado rapado: mezcla sutil con piel en los laterales bajos
+                                    tono = [
+                                        clampByte(tono[0] * 0.58 + 242 * 0.42),
+                                        clampByte(tono[1] * 0.58 + 148 * 0.42),
+                                        clampByte(tono[2] * 0.58 + 110 * 0.42),
+                                    ];
+                                }
+
+                                d[i] = tono[0];
+                                d[i + 1] = tono[1];
+                                d[i + 2] = tono[2];
+                            }
+                        }
+                    }
+                }
+            } else if (vis.accesorio === 'vincha' && vis.accesorioColor && !esBarrida) {
+                const vinchaRgb = hexARgb(vis.accesorioColor);
+                if (vinchaRgb) {
+                    for (let y = 25; y <= 28 && y < h; y++) {
+                        for (let x = 14; x < w - 14; x++) {
+                            const i = (y * w + x) * 4;
+                            if (d[i + 3] <= 128) continue;
+                            const r = d[i], g = d[i + 1], b = d[i + 2];
+                            const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                            if (mx <= 10 || esPixelPiel(r, g, b)) continue;
+                            d[i] = vinchaRgb[0];
+                            d[i + 1] = vinchaRgb[1];
+                            d[i + 2] = vinchaRgb[2];
+                        }
+                    }
+                }
+            }
+
+            // 2) Botines pixel-art en los pies (sin pintar contorno negro ni piel)
+            if (vis.botinesColor && !esBarrida) {
+                const bootRgb = hexARgb(vis.botinesColor);
+                if (bootRgb) {
+                    const yStart = Math.max(0, h - 8);
+                    for (let y = yStart; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const i = (y * w + x) * 4;
+                            if (d[i + 3] <= 128) continue;
+                            const r = d[i], g = d[i + 1], b = d[i + 2];
+                            const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                            if (mx <= 12 || esPixelPiel(r, g, b)) continue;
+                            const k = y >= h - 3 ? 0.78 : 1.0;
+                            d[i] = clampByte(bootRgb[0] * k);
+                            d[i + 1] = clampByte(bootRgb[1] * k);
+                            d[i + 2] = clampByte(bootRgb[2] * k);
+                        }
+                    }
+                }
+            }
+
+            tctx.putImageData(imgData, 0, 0);
+            usoPixelExacto = true;
+        } catch (_e) {
+            usoPixelExacto = false;
         }
     }
 
-    // 2) Vincha en la frente
-    if (vis.accesorio === 'vincha' && vis.accesorioColor && !esTumbado) {
-        tctx.globalAlpha = 0.85;
-        tctx.fillStyle = vis.accesorioColor;
-        const vy = Math.round(f.h * 0.13);
-        tctx.fillRect(Math.round(f.px - 15), vy, 30, 3);
+    tctx.save();
+    tctx.globalCompositeOperation = 'source-atop';
+    const esTumbado = f.h < 92;
+
+    if (!usoPixelExacto && !esTumbado) {
+        if (vis.peloEstilo && vis.peloEstilo !== 'propio_atlas' && vis.peloColor) {
+            tctx.fillStyle = vis.peloColor;
+            tctx.globalAlpha = 0.72;
+            tctx.fillRect(0, 6, f.w, Math.round(f.h * 0.28));
+        }
+        if (vis.botinesColor) {
+            tctx.globalAlpha = 0.72;
+            tctx.fillStyle = vis.botinesColor;
+            tctx.fillRect(0, Math.max(0, f.h - 7), f.w, 7);
+        }
     }
 
     // 3) Cinta de capitán en la manga
     if (vis.cintaCapitan && !isGK && !esTumbado) {
-        tctx.globalAlpha = 0.88;
+        tctx.globalAlpha = 0.90;
         tctx.fillStyle = vis.accesorioColor || '#ffd700';
-        const armY = Math.round(f.h * 0.38);
-        tctx.fillRect(Math.max(0, Math.round(f.px - 22)), armY, 10, 4);
+        const armY = Math.round(f.h * 0.52);
+        tctx.fillRect(Math.max(0, Math.round(f.px - 22)), armY, 9, 4);
     }
 
     // 4) Muñequeras o guantes personalizados de arquero
     if (isGK && vis.guantesColor) {
-        tctx.globalAlpha = 0.42;
+        tctx.globalAlpha = 0.45;
         tctx.fillStyle = vis.guantesColor;
         const gy = Math.round(f.h * 0.42);
         tctx.fillRect(0, gy, Math.round(f.w * 0.26), Math.round(f.h * 0.22));
         tctx.fillRect(Math.round(f.w * 0.74), gy, Math.round(f.w * 0.26), Math.round(f.h * 0.22));
     } else if (vis.accesorio === 'munequera' && vis.accesorioColor && !esTumbado) {
-        tctx.globalAlpha = 0.80;
+        tctx.globalAlpha = 0.85;
         tctx.fillStyle = vis.accesorioColor;
-        const wy = Math.round(f.h * 0.50);
-        tctx.fillRect(Math.max(0, Math.round(f.px - 24)), wy, 8, 3);
-        tctx.fillRect(Math.min(f.w - 8, Math.round(f.px + 16)), wy, 8, 3);
-    }
-
-    // 5) Botines personalizados en la base de los pies
-    if (vis.botinesColor && !esTumbado) {
-        tctx.globalAlpha = 0.68;
-        tctx.fillStyle = vis.botinesColor;
-        tctx.fillRect(0, Math.max(0, f.h - 7), f.w, 7);
+        const wy = Math.round(f.h * 0.58);
+        tctx.fillRect(Math.max(0, Math.round(f.px - 24)), wy, 7, 3);
+        tctx.fillRect(Math.min(f.w - 7, Math.round(f.px + 17)), wy, 7, 3);
     }
 
     tctx.restore();
@@ -160,7 +343,7 @@ Object.assign(Game.prototype, {
             cctx.globalCompositeOperation = 'source-over';
         }
         if (vis) {
-            pintarCapasPixelJugador(cctx, f, vis, isGK);
+            pintarCapasPixelJugador(cctx, frameName, f, vis, isGK);
         }
         PLAYER_RENDER_CACHE.set(cacheKey, c);
         return c;

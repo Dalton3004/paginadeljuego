@@ -1040,20 +1040,28 @@
     }
 }
 
-/* ---------- 8. Selector de Plantel y Ficha de Jugador (v51) ---------- */
+/* ---------- 8. Selector de Plantel y Ficha de Jugador (v51/v52) ---------- */
 .ts-squad-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 28px;
     margin-top: 4px;
-    padding: 4px 10px;
+    padding: 5px 12px;
+    box-sizing: border-box;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(95, 216, 208, 0.45);
-    background: rgba(8, 22, 44, 0.88);
+    border: 1px solid rgba(95, 216, 208, 0.48);
+    background: rgba(8, 22, 44, 0.92);
     color: var(--accent-cyan);
     font-family: var(--font-ui);
     font-size: var(--fs-micro);
     font-weight: 800;
+    line-height: 1.15;
     letter-spacing: 0.03em;
     cursor: pointer;
     z-index: 3;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .ts-squad-mini:hover {
@@ -1062,14 +1070,155 @@
     color: var(--accent-gold);
 }
 
+.mc-player-chip {
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    border: 1px solid var(--border-default);
+    background: linear-gradient(165deg, rgba(13, 30, 58, 0.92) 0%, rgba(8, 19, 36, 0.96) 100%);
+}
+
+.mc-player-chip.gk {
+    border-color: rgba(255, 204, 0, 0.55);
+    background: linear-gradient(165deg, rgba(42, 31, 9, 0.85) 0%, rgba(10, 21, 38, 0.96) 100%);
+}
+
 .mc-player-chip.is-interactive {
     cursor: pointer;
-    transition: transform 0.14s ease, border-color 0.14s ease;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .mc-player-chip.is-interactive:hover {
     transform: translateY(-2px);
     border-color: var(--accent-gold);
+    box-shadow: var(--shadow-sm);
+}
+
+.mc-player-card-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mc-player-mini-sprite,
+.pc-roster-tab canvas,
+.pc-sprite-big {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+#club-screen .mc-tabs-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 640px) {
+    #club-screen .mc-tabs-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+.mc-player-mini-sprite {
+    width: 44px;
+    height: 62px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+
+.mc-player-card-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.mc-player-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 3px;
+}
+
+.mc-player-attrs {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    color: var(--text-secondary);
+    line-height: 1.35;
+    margin-top: 2px;
+}
+
+/* Cuadro de Honor Individual e Hitos en Mi Club y Post-Partido */
+.mc-leaders-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.mc-leader-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: rgba(6, 15, 30, 0.82);
+}
+
+.mc-leader-box span {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+}
+
+.mc-leader-box b {
+    font-family: var(--font-ui);
+    font-size: var(--fs-body);
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.mc-leader-box small {
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    color: var(--accent-gold);
+    font-weight: 700;
+}
+
+.mc-milestone-banner {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 204, 0, 0.4);
+    background: rgba(255, 204, 0, 0.1);
+    font-family: var(--font-ui);
+    font-size: var(--fs-small);
+    color: #ffe885;
+    line-height: 1.4;
+}
+
+.pm-milestones-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.pm-milestone-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 204, 0, 0.45);
+    background: rgba(255, 204, 0, 0.14);
+    color: #ffe885;
+    font-family: var(--font-ui);
+    font-size: var(--fs-micro);
+    font-weight: 800;
+    line-height: 1.2;
 }
 
 .pc-modal-overlay {
@@ -1110,6 +1259,11 @@
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border-subtle);
     margin-bottom: 14px;
+}
+
+.pc-modal-head .action-btn {
+    width: auto;
+    margin-top: 0;
 }
 
 .pc-club-head {
@@ -1229,15 +1383,8 @@
 .pc-player-name {
     font-family: var(--font-display);
     font-size: var(--fs-h2);
-    margin: 2px 0 0;
-}
-
-.pc-player-nick {
-    font-family: var(--font-ui);
-    font-size: var(--fs-small);
-    color: var(--accent-cyan);
-    font-weight: 700;
-    margin: 2px 0 8px;
+    margin: 4px 0 8px;
+    line-height: 1.35;
 }
 
 .pc-tags-row {
@@ -1267,7 +1414,7 @@
 
 .pc-attr-row {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 28px;
+    grid-template-columns: 38px minmax(0, 1fr) 28px;
     align-items: center;
     gap: 8px;
     font-family: var(--font-ui);
@@ -1316,7 +1463,8 @@
 }
 
 @media (max-width: 720px) {
-    .pc-roster-tabs {
+    .pc-roster-tabs,
+    .mc-leaders-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -1330,5 +1478,11 @@
 
     .pc-career-kpis {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 460px) {
+    .mc-leaders-grid {
+        grid-template-columns: 1fr;
     }
 }

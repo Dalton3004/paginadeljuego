@@ -188,7 +188,6 @@ export function valorarJugador(j, contexto = {}, cfg = CONFIG_VALORACION) {
         id: j.id,
         profileId: j.profileId || '',
         nombre: j.nombre || j.id,
-        apodo: j.apodo || '',
         numero: j.numero || 0,
         puesto: j.puesto || (j.isGK ? 'ARQUERO' : 'CAMPO'),
         team,
