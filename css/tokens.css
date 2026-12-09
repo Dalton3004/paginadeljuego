@@ -1,45 +1,51 @@
 /* ==========================================================================
- * Liga Chaquito F8 — tokens.css (Etapa 5: Sistema Visual Unificado)
- * Identidad: fútbol arcade pixel-art nocturno (azul cancha nocturna, azul
- * eléctrico, dorado Chaquito reservado a CTAs/campeón/foco, verde césped).
+ * Liga Chaquito F8 — tokens.css (v53: Identidad Futbolera Arcade de Cancha)
+ * Identidad: estadio y césped vivo (verdes cancha, franjas de pasto cortado,
+ * blanco cal de línea, reflectores nocturnos y dorado Chaquito de torneo).
  * ========================================================================== */
 
 :root {
     color-scheme: dark;
 
-    /* Superficies y capas */
-    --bg-void: #050b18;
-    --bg-deep: #081224;
-    --bg-panel: #0c1b33;
-    --bg-card: #102444;
-    --bg-card-hover: #16305a;
-    --bg-elevated: #1b3a6b;
-    --bg-glass: rgba(8, 18, 36, 0.86);
-    --bg-glass-strong: rgba(6, 13, 27, 0.94);
+    /* Superficies y capas de cancha / estadio */
+    --bg-void: #06180d;
+    --bg-deep: #0a2614;
+    --bg-panel: #0f361d;
+    --bg-card: #154828;
+    --bg-card-hover: #1d5f36;
+    --bg-elevated: #247342;
+    --bg-glass: rgba(10, 38, 20, 0.84);
+    --bg-glass-strong: rgba(6, 24, 13, 0.94);
 
-    /* Bordes (sutiles por defecto; el dorado se reserva para foco/selección/CTA) */
-    --border-subtle: rgba(130, 175, 235, 0.18);
-    --border-default: rgba(88, 180, 255, 0.32);
-    --border-strong: #2b5794;
+    /* Texturas de césped cortado y cal de cancha */
+    --pitch-stripe-a: rgba(22, 82, 43, 0.52);
+    --pitch-stripe-b: rgba(14, 58, 30, 0.52);
+    --chalk-line: rgba(235, 255, 240, 0.16);
+    --chalk-strong: rgba(235, 255, 240, 0.34);
+
+    /* Bordes deportivos (verde césped luminoso + blanco cal + dorado torneo) */
+    --border-subtle: rgba(184, 242, 198, 0.25);
+    --border-default: rgba(114, 230, 146, 0.46);
+    --border-strong: #49dc72;
     --border-gold: #ffcc00;
 
-    /* Acentos de marca y semánticos (cero violeta) */
+    /* Acentos de marca y semánticos futboleros (cero azul corporativo / cero violeta) */
     --accent-gold: #ffcc00;
-    --accent-gold-hover: #ffd83b;
+    --accent-gold-hover: #ffe14d;
     --accent-gold-dim: #cfa300;
-    --accent-blue: #1d6fe8;
-    --accent-blue-hover: #2d82ff;
-    --accent-cyan: #58b4ff;
-    --accent-green: #3ddc84;
-    --accent-green-dim: #1f9d59;
+    --accent-blue: #1ea854;
+    --accent-blue-hover: #27c465;
+    --accent-cyan: #7ef5a6;
+    --accent-green: #4af27e;
+    --accent-green-dim: #1c9a4e;
     --accent-red: #ff5c66;
     --accent-amber: #ffaa33;
 
-    /* Texto */
-    --text-primary: #f4f8ff;
-    --text-secondary: #bdd0ea;
-    --text-muted: #849ec0;
-    --text-on-gold: #061020;
+    /* Texto nítido como cal sobre césped oscuro */
+    --text-primary: #f5fff7;
+    --text-secondary: #cbeed4;
+    --text-muted: #93c2a2;
+    --text-on-gold: #081c0e;
 
     /* Tipografía dual:
        - --font-display: pixel-art icónica para títulos, escudos, marcador y botones principales.
@@ -67,24 +73,24 @@
     --sp-6: 24px;
     --sp-8: 32px;
 
-    /* Radios (arcade moderno: esquinas limpias pero amables, no bloques toscos) */
+    /* Radios arcade deportivos */
     --radius-xs: 6px;
     --radius-sm: 10px;
     --radius-md: 14px;
     --radius-lg: 18px;
     --radius-pill: 999px;
 
-    /* Sombras con profundidad limpia */
-    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48);
-    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.62);
-    --shadow-arcade: 0 3px 0 #030711, 0 8px 20px rgba(0, 0, 0, 0.42);
-    --shadow-cta: 0 4px 0 #8f6b00, 0 10px 26px rgba(255, 204, 0, 0.26);
+    /* Sombras con relieve arcade 3D y profundidad de estadio */
+    --shadow-sm: 0 3px 0 rgba(3, 12, 6, 0.85), 0 6px 14px rgba(0, 0, 0, 0.38);
+    --shadow-md: 0 4px 0 rgba(3, 12, 6, 0.9), 0 12px 28px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 6px 0 rgba(2, 10, 5, 0.92), 0 20px 48px rgba(0, 0, 0, 0.64);
+    --shadow-arcade: 0 4px 0 #04130a, 0 10px 22px rgba(0, 0, 0, 0.46);
+    --shadow-cta: 0 5px 0 #8a6200, 0 12px 28px rgba(255, 204, 0, 0.32);
 
-    /* Transiciones */
+    /* Transiciones ágiles con rebote arcade sutil */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 140ms;
-    --dur-med: 210ms;
+    --dur-med: 220ms;
 
     /* Anchos máximos de contenedor */
     --container-md: 960px;
@@ -106,12 +112,12 @@ body.a11y-font-large {
 /* Alto contraste opcional (SettingsStore.highContrast) */
 html[data-high-contrast="1"],
 body.a11y-high-contrast {
-    --bg-panel: #040b18;
-    --bg-card: #08152b;
-    --border-subtle: rgba(255, 255, 255, 0.45);
-    --border-default: rgba(255, 255, 255, 0.72);
-    --text-secondary: #edf4ff;
-    --text-muted: #cedef7;
+    --bg-panel: #04130a;
+    --bg-card: #082212;
+    --border-subtle: rgba(255, 255, 255, 0.52);
+    --border-default: rgba(255, 255, 255, 0.8);
+    --text-secondary: #effef3;
+    --text-muted: #d5f5de;
 }
 
 /* Reducción de movimiento (SettingsStore.reduceMotion o preferencia del SO) */

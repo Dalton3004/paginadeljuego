@@ -385,21 +385,21 @@ Object.assign(Game.prototype, {
 
         ctx.restore();
 
-        // Viñeta + líneas de transmisión retro TV
+        // Viñeta + líneas de transmisión retro TV futbolera
         ctx.save();
         ctx.strokeStyle = '#ffcc00';
         ctx.lineWidth = 3;
         ctx.strokeRect(4, 4, W - 8, H - 8);
 
-        // Franja superior REPLAY
-        ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+        // Franja superior REPLAY sobre tablero verde estadio
+        ctx.fillStyle = 'rgba(7, 30, 16, 0.92)';
         ctx.fillRect(10, 10, W - 20, 46);
         ctx.strokeStyle = '#ffcc00';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.strokeRect(10, 10, W - 20, 46);
 
         const blink = Math.floor(performance.now() / 420) % 2 === 0;
-        ctx.fillStyle = blink ? '#ff3b3b' : '#8a1c1c';
+        ctx.fillStyle = blink ? '#ff4444' : '#7a1c1c';
         ctx.beginPath();
         ctx.arc(26, 26, 5, 0, Math.PI * 2);
         ctx.fill();
@@ -411,17 +411,20 @@ Object.assign(Game.prototype, {
         const goles = this._golesReplayDisponibles();
         const idxGol = (this.replay ? this.replay.indiceGolActual : 0) + 1;
         const tagReplay = goles.length > 1 ? `REPETICIÓN · GOL ${idxGol}/${goles.length}` : 'REPETICIÓN DEL GOL';
-        ctx.fillText(tagReplay, 37, 26);
+        ctx.fillText(tagReplay, 37, 26, W - 205);
 
         // Indicador de cámara lenta / impacto
         if (info.enPausaImpacto || info.enCamaraLenta) {
             const badgeTxt = info.enPausaImpacto ? '¡GOL!' : 'CÁMARA LENTA 0.5x';
-            ctx.fillStyle = info.enPausaImpacto ? '#ffcc00' : '#2457c9';
+            ctx.fillStyle = info.enPausaImpacto ? '#ffcc00' : '#1d8a45';
             ctx.fillRect(W - 154, 15, 138, 20);
-            ctx.fillStyle = info.enPausaImpacto ? '#111' : '#fff';
+            ctx.strokeStyle = info.enPausaImpacto ? '#fff3a1' : '#82ffaa';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(W - 154, 15, 138, 20);
+            ctx.fillStyle = info.enPausaImpacto ? '#081c0e' : '#ffffff';
             ctx.font = 'bold 10px Courier New';
             ctx.textAlign = 'center';
-            ctx.fillText(badgeTxt, W - 85, 25);
+            ctx.fillText(badgeTxt, W - 85, 25, 126);
         }
 
         // Datos reales del gol (autor, minuto, asistencia y marcador)
@@ -439,46 +442,48 @@ Object.assign(Game.prototype, {
                 ? `${meta.marcadorLocal}-${meta.marcadorRival}`
                 : '';
 
-        ctx.fillStyle = '#dce8f7';
+        ctx.fillStyle = '#e5faec';
         ctx.font = 'bold 11px Courier New';
         ctx.textAlign = 'left';
-        ctx.fillText(`${nomEq}: ${autorTxt}${asistTxt}`, 22, 44);
+        ctx.fillText(`${nomEq}: ${autorTxt}${asistTxt}`, 22, 44, W - 96);
 
         if (marcTxt) {
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#ffcc00';
             ctx.font = 'bold 13px Courier New';
             ctx.textAlign = 'right';
             ctx.fillText(marcTxt, W - 20, 44);
         }
 
-        // Barra inferior de progreso y controles
+        // Barra inferior de progreso y controles arcade
         const barY = H - 62;
-        ctx.fillStyle = 'rgba(4, 12, 28, 0.90)';
+        ctx.fillStyle = 'rgba(7, 30, 16, 0.93)';
         ctx.fillRect(10, barY, W - 20, 52);
-        ctx.strokeStyle = '#2d5a96';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#49dc72';
+        ctx.lineWidth = 1.6;
         ctx.strokeRect(10, barY, W - 20, 52);
 
         // Barra de tiempo del clip
         const progW = W - 40;
-        ctx.fillStyle = '#11243e';
+        ctx.fillStyle = '#0e3b20';
         ctx.fillRect(20, barY + 7, progW, 6);
-        ctx.fillStyle = '#ffcc00';
+        ctx.fillStyle = '#4af27e';
         ctx.fillRect(20, barY + 7, progW * Math.max(0, Math.min(1, info.progreso || 0)), 6);
 
         this._replayButtons = {};
         const drawMiniBtn = (key, x, y, w, h, label, primary = false) => {
             this._replayButtons[key] = { x, y, w, h };
-            ctx.fillStyle = primary ? '#ffcc00' : '#132b4c';
+            ctx.fillStyle = primary ? '#7c5600' : '#04140a';
+            ctx.fillRect(x, y + 2, w, h);
+            ctx.fillStyle = primary ? '#ffcc00' : '#16522d';
             ctx.fillRect(x, y, w, h);
-            ctx.strokeStyle = primary ? '#ffffff' : '#5b8fd4';
+            ctx.strokeStyle = primary ? '#fff3a1' : '#6ce896';
             ctx.lineWidth = 1.5;
             ctx.strokeRect(x, y, w, h);
-            ctx.fillStyle = primary ? '#111827' : '#ffffff';
+            ctx.fillStyle = primary ? '#081c0e' : '#f5fff7';
             ctx.font = 'bold 10px Courier New';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(label, x + w / 2, y + h / 2);
+            ctx.fillText(label, x + w / 2, y + h / 2, w - 10);
         };
 
         const by = barY + 19;
@@ -488,22 +493,22 @@ Object.assign(Game.prototype, {
         if (est.origen === 'postpartido') {
             let cx = 18;
             if (goles.length > 1) {
-                drawMiniBtn('prev', cx, by, 42, bh, '◀ ANT');
-                cx += 47;
-                drawMiniBtn('next', cx, by, 42, bh, 'SIG ▶');
+                drawMiniBtn('prev', cx, by, 44, bh, '◀ ANT');
+                cx += 48;
+                drawMiniBtn('next', cx, by, 44, bh, 'SIG ▶');
                 cx += 49;
             }
-            drawMiniBtn('repetir', cx, by, 68, bh, '↺ REPETIR');
-            cx += 74;
-            drawMiniBtn('lenta', cx, by, 84, bh, lentaOn ? '1x NORMAL' : '0.5x LENTA');
+            drawMiniBtn('repetir', cx, by, 70, bh, '↺ REPETIR');
+            cx += 75;
+            drawMiniBtn('lenta', cx, by, 86, bh, lentaOn ? '1x NORMAL' : '0.5x LENTA');
             drawMiniBtn('cerrar', W - 142, by, 124, bh, 'ESTADÍSTICAS ✕', true);
         } else {
-            drawMiniBtn('lenta', 20, by, 110, bh, lentaOn ? 'VELOCIDAD 1x' : 'CÁMARA LENTA');
+            drawMiniBtn('lenta', 20, by, 112, bh, lentaOn ? 'VELOCIDAD 1x' : 'CÁMARA LENTA');
             drawMiniBtn('cerrar', W - 150, by, 130, bh, 'SALTAR ▶▶', true);
-            ctx.fillStyle = '#9fb4ce';
-            ctx.font = '10px Courier New';
+            ctx.fillStyle = '#cbeed4';
+            ctx.font = 'bold 10px Courier New';
             ctx.textAlign = 'center';
-            ctx.fillText('ESPACIO / TOCAR', W / 2 - 8, by + bh / 2);
+            ctx.fillText('ESPACIO / TOCAR', W / 2 - 8, by + bh / 2, 120);
         }
 
         // Flash suave de transición de entrada / salida

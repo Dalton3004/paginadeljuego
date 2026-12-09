@@ -386,8 +386,8 @@ Object.assign(Game.prototype, {
         ctx.lineWidth = 7;
         ctx.strokeRect(GOAL_BOX.x, GOAL_BOX.y, GOAL_BOX.w, GOAL_BOX.h);
 
-        // Marcador superior de la tanda con bolitas
-        ctx.fillStyle = 'rgba(4, 12, 28, 0.92)';
+        // Marcador superior de la tanda con bolitas (estadio verde arcade)
+        ctx.fillStyle = 'rgba(6, 26, 14, 0.94)';
         ctx.fillRect(10, 8, W - 20, 74);
         ctx.strokeStyle = '#ffcc00';
         ctx.lineWidth = 2;
@@ -400,7 +400,8 @@ Object.assign(Game.prototype, {
         ctx.fillText(
             P.serie.enMuerteSubita ? `${P.titulo} · MUERTE SÚBITA` : P.titulo,
             W / 2,
-            21
+            21,
+            W - 36
         );
 
         const drawBolitas = (hist, x0, y, alignRight = false) => {
@@ -411,7 +412,7 @@ Object.assign(Game.prototype, {
                 const val = slice[i];
                 ctx.beginPath();
                 ctx.arc(cx, y, 5.5, 0, Math.PI * 2);
-                ctx.fillStyle = val === true ? '#48e078' : val === false ? '#ff5252' : '#1e3557';
+                ctx.fillStyle = val === true ? '#49dc72' : val === false ? '#ff5252' : '#143b22';
                 ctx.fill();
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = 1.2;
@@ -422,11 +423,11 @@ Object.assign(Game.prototype, {
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 12px Courier New';
         ctx.textAlign = 'left';
-        ctx.fillText(nomMio, 22, 43);
+        ctx.fillText(nomMio, 22, 43, 155);
         drawBolitas(P.serie.historialMio, 26, 63, false);
 
         ctx.textAlign = 'right';
-        ctx.fillText(nomRiv, W - 22, 43);
+        ctx.fillText(nomRiv, W - 22, 43, 155);
         drawBolitas(P.serie.historialRival, W - 26, 63, true);
 
         ctx.fillStyle = '#ffcc00';
@@ -551,46 +552,47 @@ Object.assign(Game.prototype, {
             const esPositivo =
                 (P.anim && P.anim.pateaUsuario && P.ultimoResultado.esGol) ||
                 (P.anim && !P.anim.pateaUsuario && !P.ultimoResultado.esGol);
-            ctx.fillStyle = 'rgba(4, 12, 28, 0.90)';
+            ctx.fillStyle = 'rgba(6, 26, 14, 0.92)';
             ctx.fillRect(36, 294, W - 72, 54);
-            ctx.strokeStyle = esPositivo ? '#48e078' : '#ff626c';
+            ctx.strokeStyle = esPositivo ? '#49dc72' : '#ff626c';
             ctx.lineWidth = 3;
             ctx.strokeRect(36, 294, W - 72, 54);
-            ctx.fillStyle = esPositivo ? '#48e078' : '#ffd45a';
+            ctx.fillStyle = esPositivo ? '#7ef5a6' : '#ffd45a';
             ctx.font = 'bold 18px Courier New';
             ctx.textAlign = 'center';
-            ctx.fillText(P.ultimoResultado.mensaje, W / 2, 321);
+            ctx.fillText(P.ultimoResultado.mensaje, W / 2, 321, W - 92);
         } else if (P.fase === 'fin_serie') {
             const ganoMio = P.serie.ganador === 'mio';
-            ctx.fillStyle = 'rgba(4, 12, 28, 0.94)';
+            ctx.fillStyle = 'rgba(6, 26, 14, 0.95)';
             ctx.fillRect(26, 276, W - 52, 92);
-            ctx.strokeStyle = ganoMio ? '#48e078' : '#ff626c';
+            ctx.strokeStyle = ganoMio ? '#49dc72' : '#ff626c';
             ctx.lineWidth = 3;
             ctx.strokeRect(26, 276, W - 52, 92);
-            ctx.fillStyle = ganoMio ? '#48e078' : '#ff626c';
+            ctx.fillStyle = ganoMio ? '#7ef5a6' : '#ff626c';
             ctx.font = 'bold 20px Courier New';
             ctx.textAlign = 'center';
             ctx.fillText(
                 ganoMio ? `¡GANÓ ${nomMio} POR PENALES!` : `GANÓ ${nomRiv} POR PENALES`,
                 W / 2,
-                308
+                308,
+                W - 72
             );
-            ctx.fillStyle = '#dce8f7';
+            ctx.fillStyle = '#dff5e6';
             ctx.font = '12px Courier New';
-            ctx.fillText(`Resultado final: ${P.serie.golesMios} - ${P.serie.golesOtro} · Tocá para continuar`, W / 2, 342);
+            ctx.fillText(`Resultado final: ${P.serie.golesMios} - ${P.serie.golesOtro} · Tocá para continuar`, W / 2, 342, W - 72);
         }
 
         // Panel inferior de controles (Teclado + Mouse + Táctil)
         P.botones = {};
         if (P.fase === 'apuntando') {
             const panelY = 494;
-            ctx.fillStyle = 'rgba(4, 12, 28, 0.92)';
+            ctx.fillStyle = 'rgba(6, 26, 14, 0.94)';
             ctx.fillRect(10, panelY, W - 20, H - panelY - 8);
-            ctx.strokeStyle = pateaUsuario ? '#ffcc00' : '#48e078';
+            ctx.strokeStyle = pateaUsuario ? '#ffcc00' : '#49dc72';
             ctx.lineWidth = 2;
             ctx.strokeRect(10, panelY, W - 20, H - panelY - 8);
 
-            ctx.fillStyle = pateaUsuario ? '#ffcc00' : '#48e078';
+            ctx.fillStyle = pateaUsuario ? '#ffcc00' : '#7ef5a6';
             ctx.font = 'bold 12px Courier New';
             ctx.textAlign = 'center';
             ctx.fillText(
@@ -598,21 +600,22 @@ Object.assign(Game.prototype, {
                     ? 'TU TURNO: ELEGÍ DIRECCIÓN, EFECTO Y POTENCIA'
                     : 'TURNO DE ATAJAR: ELEGÍ ADÓNDE VOLAR',
                 W / 2,
-                panelY + 15
+                panelY + 15,
+                W - 36
             );
 
             const drawChoiceBtn = (key, x, y, w, h, label, active, gold = false) => {
                 P.botones[key] = { x, y, w, h };
-                ctx.fillStyle = active ? (gold ? '#ffcc00' : '#2457c9') : '#0d1f3a';
+                ctx.fillStyle = active ? (gold ? '#ffcc00' : '#1f8f45') : '#0d311a';
                 ctx.fillRect(x, y, w, h);
-                ctx.strokeStyle = active ? '#ffffff' : '#3a669c';
+                ctx.strokeStyle = active ? '#ffffff' : '#409e5e';
                 ctx.lineWidth = 1.5;
                 ctx.strokeRect(x, y, w, h);
-                ctx.fillStyle = active && gold ? '#111827' : '#ffffff';
+                ctx.fillStyle = active && gold ? '#1a1100' : '#ffffff';
                 ctx.font = 'bold 10px Courier New';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(label, x + w / 2, y + h / 2);
+                ctx.fillText(label, x + w / 2, y + h / 2, w - 12);
             };
 
             const labelsDir = pateaUsuario
@@ -633,11 +636,11 @@ Object.assign(Game.prototype, {
                 const byP = panelY + 94;
                 const bwP = 280;
                 const bhP = 18;
-                ctx.fillStyle = '#091528';
+                ctx.fillStyle = '#071c0e';
                 ctx.fillRect(bxP, byP, bwP, bhP);
                 const grad = ctx.createLinearGradient(bxP, 0, bxP + bwP, 0);
-                grad.addColorStop(0, '#3a9bff');
-                grad.addColorStop(0.65, '#48e078');
+                grad.addColorStop(0, '#2ab55c');
+                grad.addColorStop(0.65, '#49dc72');
                 grad.addColorStop(0.88, '#ffcc00');
                 grad.addColorStop(1, '#ff4545');
                 ctx.fillStyle = grad;

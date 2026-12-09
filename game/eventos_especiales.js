@@ -17,7 +17,7 @@ Object.assign(Game.prototype, {
 
         ctx.save();
         // Carteles LED / banderas especiales sobre el borde superior e inferior de la valla
-        ctx.fillStyle = 'rgba(6, 14, 30, 0.84)';
+        ctx.fillStyle = 'rgba(6, 26, 14, 0.88)';
         ctx.fillRect(92, 50, 92, 12);
         ctx.fillRect(296, 50, 92, 12);
         ctx.strokeStyle = ev.color;

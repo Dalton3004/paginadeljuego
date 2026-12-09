@@ -1132,7 +1132,7 @@ Object.assign(Game.prototype, {
             ctx.fillText(`🏆 ¡CAMPEÓN! · ${this._eventoEspecial.etiqueta}`, cx, cy - 105);
         }
 
-        ctx.fillStyle = 'rgba(4, 12, 28, 0.85)';
+        ctx.fillStyle = 'rgba(6, 26, 14, 0.90)';
         ctx.fillRect(cx - 88, cy + 74, 176, 36);
         ctx.strokeStyle = '#ffcc00';
         ctx.lineWidth = 2;
@@ -1143,7 +1143,7 @@ Object.assign(Game.prototype, {
         ctx.textBaseline = 'middle';
         ctx.fillText(`${gl}  -  ${gr}`, cx, cy + 92);
 
-        ctx.fillStyle = '#dce8f7';
+        ctx.fillStyle = '#dff5e6';
         ctx.font = 'bold 11px Courier New';
         ctx.fillText('FINAL DEL PARTIDO · ABRIENDO RESUMEN…', cx, H - 38);
         ctx.restore();

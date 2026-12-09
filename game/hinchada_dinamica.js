@@ -79,7 +79,7 @@ Object.assign(Game.prototype, {
         const bx = (W - tw) / 2;
         const by = 46;
 
-        ctx.fillStyle = 'rgba(4, 12, 28, 0.86)';
+        ctx.fillStyle = 'rgba(6, 26, 14, 0.90)';
         ctx.fillRect(bx, by, tw, 18);
         ctx.strokeStyle = b.color || '#ffcc00';
         ctx.lineWidth = 1.5;
@@ -88,7 +88,7 @@ Object.assign(Game.prototype, {
         ctx.fillStyle = b.color || '#ffcc00';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(b.texto, W / 2, by + 9.5);
+        ctx.fillText(b.texto, W / 2, by + 9.5, tw - 14);
         ctx.restore();
     },
 });

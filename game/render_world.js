@@ -182,6 +182,25 @@ function pintarCapasPixelJugador(tctx, frameName, f, vis, isGK) {
                                 d[i + 2] = tono[2];
                             }
                         }
+
+                        // Barba pixel-art sutil en mentón para jugadores con estilo 'barba' (solo vista frontal/lateral)
+                        if (vis.peloEstilo === 'barba' && !esEspalda && !esBarrida && !isGK) {
+                            const yB0 = Math.min(h - 1, 41);
+                            const yB1 = Math.min(h - 1, 46);
+                            for (let y = yB0; y <= yB1; y++) {
+                                for (let x = Math.max(4, cxHead - 9); x <= Math.min(w - 5, cxHead + 9); x++) {
+                                    const i = (y * w + x) * 4;
+                                    if (d[i + 3] <= 128) continue;
+                                    const r = d[i], g = d[i + 1], b = d[i + 2];
+                                    if (!esPixelPiel(r, g, b)) continue;
+                                    const esBordeMenton = y >= yB1 - 1 || Math.abs(x - cxHead) >= 7;
+                                    if (!esBordeMenton && y < yB1 - 1) continue;
+                                    d[i] = clampByte(sombra[0] * 0.62 + r * 0.38);
+                                    d[i + 1] = clampByte(sombra[1] * 0.62 + g * 0.38);
+                                    d[i + 2] = clampByte(sombra[2] * 0.62 + b * 0.38);
+                                }
+                            }
+                        }
                     }
                 }
             } else if (vis.accesorio === 'vincha' && vis.accesorioColor && !esBarrida) {
@@ -357,9 +376,18 @@ Object.assign(Game.prototype, {
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        this._drawPlayerPortraitInCtx(ctx, perfilOJugador, equipo, canvas.width / 2, canvas.height - 2, canvas.height - 8);
+    },
+
+    /**
+     * Dibuja un retrato cuerpo entero cacheado directamente sobre un contexto 2D (ej. Pre-Partido en cancha)
+     * con fallback automático si el atlas aún no cargó.
+     */
+    _drawPlayerPortraitInCtx(ctx, perfilOJugador, equipo, cx, bottomY, targetH = 84) {
+        if (!ctx || !perfilOJugador) return false;
         const A = typeof SPRITE_ATLAS !== 'undefined' ? SPRITE_ATLAS : null;
         const atlas = this.assets && this.assets.atlas;
-        if (!A || !atlas || !atlas.width || !perfilOJugador) return;
+        if (!A || !atlas || !atlas.width) return false;
 
         const isGK = perfilOJugador.slot === 'gk' || perfilOJugador.puesto === 'ARQUERO' || !!perfilOJugador.isGK;
         const fakeP = {
@@ -373,23 +401,26 @@ Object.assign(Game.prototype, {
         const frames = A.groups[kit.group].frames;
         const frameName = isGK ? 'GK_stand' : 'P_idle';
         const f = frames[frameName];
-        if (!f) return;
+        if (!f) return false;
 
         const vis = perfilOJugador.visual || visualDeSkin(kitKey);
         const cached = this._obtenerSpriteJugadorCacheado(atlas, kitKey, rowY, frameName, f, null, vis, isGK, 'local');
         const esc = (vis && vis.escala) || 1;
-        const pad = 4;
-        const k = Math.min((canvas.width - pad * 2) / f.w, (canvas.height - pad * 2) / f.h) * Math.min(1.04, esc);
+        const k = (targetH / f.h) * Math.min(1.04, esc);
         const dw = Math.round(f.w * k);
         const dh = Math.round(f.h * k);
-        const dx = Math.round((canvas.width - dw) / 2);
-        const dy = Math.round(canvas.height - dh - 2);
+        const dx = Math.round(cx - dw / 2);
+        const dy = Math.round(bottomY - dh);
+
+        ctx.save();
         ctx.imageSmoothingEnabled = false;
         if (cached) {
             ctx.drawImage(cached, 0, 0, f.w, f.h, dx, dy, dw, dh);
         } else {
             ctx.drawImage(atlas, f.x, f.y + rowY, f.w, f.h, dx, dy, dw, dh);
         }
+        ctx.restore();
+        return true;
     },
 
     _drawShotAimArrow(ctx) {
