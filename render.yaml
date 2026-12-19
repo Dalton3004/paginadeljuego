@@ -1,15 +1,15 @@
-# Deploy en Render: https://render.com
-# New → Blueprint → este archivo (o Web Service manual).
+# Deploy gratuito en Render ($0/mes, sin tarjeta):
+# https://dashboard.render.com/blueprint/new?repo=https://github.com/Dalton3004/paginadeljuego
 services:
   - type: web
     name: liga-chaquito-f8
     runtime: node
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: npm install --no-audit --no-fund && npm run build
+    startCommand: node server.js
     healthCheckPath: /health
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: NODE_VERSION
         value: "20"
-      - key: PORT
-        generateValue: false

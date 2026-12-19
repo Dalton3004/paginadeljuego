@@ -186,6 +186,9 @@ const AuthStore = (() => {
     }
 
     function apiBase() {
+        if (typeof window !== 'undefined' && window.ChaquitoServidor && window.ChaquitoServidor.obtenerUrlServidor) {
+            return window.ChaquitoServidor.obtenerUrlServidor({ paraApi: true });
+        }
         if (typeof location === 'undefined') return '';
         if (location.protocol === 'file:') return '';
         if (typeof window !== 'undefined' && window.LIGA_SERVIDOR) {

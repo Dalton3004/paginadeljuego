@@ -8,16 +8,20 @@
  * - Resto (json de assets): sirve la copia y la refresca en segundo plano.
  * - Al activarse una versión nueva avisa a las pestañas (SW_ACTIVATED) para ofrecer recargar.
  */
-const CACHE = "chaquito-v53";
+const CACHE = "chaquito-v54";
 const RUTAS_RED = ["/api", "/socket.io", "/health", "/metrics", "/metrics.json", "/client-errors", "/admin", "/data"];
+const NAV_KEY =
+    (self.location && self.location.pathname
+        ? self.location.pathname.replace(/\/sw\.js$/i, "/")
+        : "") || "/";
 
 function esRed(pathname) {
     return RUTAS_RED.some((r) => pathname === r || pathname.startsWith(r + "/"));
 }
-// Mismos criterios que el server (Cache-Control immutable): bundle con hash y medios; los .json/.js de assets NO.
+// Mismos criterios que el server (Cache-Control immutable), compatibles con "/" y subruta "/paginadeljuego/".
 const esInmutable = (p) =>
-    /^\/a\/.+-[a-f0-9]{8,}\.(js|css)$/i.test(p) ||
-    (p.startsWith("/assets/") && /\.(png|jpe?g|gif|webp|svg|ico|mp3|ogg|wav|woff2?|ttf|otf)$/i.test(p));
+    /(?:^|\/)a\/.+-[a-f0-9]{8,}\.(js|css)$/i.test(p) ||
+    (/(?:^|\/)assets\//.test(p) && /\.(png|jpe?g|gif|webp|svg|ico|mp3|ogg|wav|woff2?|ttf|otf)$/i.test(p));
 
 async function guardar(cache, req, resp) {
     // Solo respuestas completas: un 206 (audio por rangos) rompe cache.put.
@@ -31,10 +35,10 @@ async function responder(req) {
     if (req.mode === "navigate") {
         try {
             const r = await fetch(req);
-            await guardar(cache, "/", r);
+            await guardar(cache, NAV_KEY, r);
             return r;
         } catch {
-            return (await cache.match("/")) || new Response("Sin conexión", { status: 503 });
+            return (await cache.match(NAV_KEY)) || (await cache.match("/")) || new Response("Sin conexión", { status: 503 });
         }
     }
     const hit = await cache.match(req);

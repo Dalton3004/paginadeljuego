@@ -80,7 +80,7 @@ export function instalarActualizaciones() {
     });
     sw.addEventListener('controllerchange', () => avisar(''));
     const registrar = () => {
-        sw.register('/sw.js', { updateViaCache: 'none' })
+        sw.register('./sw.js', { updateViaCache: 'none' })
             .then((reg) => {
                 // Revisar si hay SW nuevo al volver a la pestaña (móviles que quedan abiertos días).
                 document.addEventListener('visibilitychange', () => {

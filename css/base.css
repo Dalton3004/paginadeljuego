@@ -407,4 +407,12 @@ body.a11y-reduce-motion *::after{
     .menu-actor,.espera-pista span{animation:none!important}
 }
 
+/* Barra compacta de servidor remoto en lobby online (GitHub Pages -> Render Free) */
+.ol-server-box{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:7px 10px;border:1px solid #389455;border-radius:9px;background:rgba(8,34,18,0.85);font-size:11px;color:#cbeed4}
+.ol-server-box[hidden]{display:none!important}
+.ol-server-label{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ol-server-btn{flex-shrink:0;padding:5px 9px;border:1px solid #ffcc00;border-radius:6px;background:#144928;color:#ffcc00;font-family:inherit;font-size:10px;font-weight:800;letter-spacing:.04em;cursor:pointer}
+.ol-server-btn:hover,.ol-server-btn:focus-visible{background:#1e6638;outline:none}
+
+
 

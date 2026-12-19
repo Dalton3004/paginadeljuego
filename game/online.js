@@ -2,6 +2,15 @@ import { Game } from '../game.js';
 import { kitDeJugador } from '../assets/skins.js';
 import { aislarClienteParaOnline } from '../career/integracion_online.js';
 import { pedirAvisoVersion } from '../client/actualizacion.js';
+import {
+    obtenerUrlServidor,
+    esHostEstatico,
+    esServidorRemoto,
+    etiquetaServidorCorta,
+    fijarUrlServidorOnline,
+    despertarServidorOnline,
+    esperarServidorDespierto,
+} from '../client/servidor.js';
 // Game — partido en línea (socket, estado del servidor, entrada).
 // Mixin de Game: se carga después de la clase base y agrega estos métodos a su prototipo.
 Object.assign(Game.prototype, {
@@ -10,11 +19,7 @@ Object.assign(Game.prototype, {
     // RED (cliente tonto): no simula. Manda teclas y pinta estado_juego.
     // --------------------------------------------------------
     _urlServidor() {
-        if (window.LIGA_SERVIDOR) return window.LIGA_SERVIDOR;
-        const local = ['localhost', '127.0.0.1', ''].includes(location.hostname);
-        if (location.protocol !== 'file:' && !local) return location.origin; // producción (Railway)
-        if (location.protocol !== 'file:' && location.port === '3001') return location.origin;
-        return 'http://127.0.0.1:3001';
+        return obtenerUrlServidor({ paraApi: false });
     },
 
     _estadoRed(texto) {
@@ -92,6 +97,8 @@ Object.assign(Game.prototype, {
         if (olCre) olCre.addEventListener('click', () => this._onlineCrearPrivada());
         if (olJoin) olJoin.addEventListener('click', () => this._onlineUnirsePrivada());
         if (olBack) olBack.addEventListener('click', () => this._onlineLobbyVolver());
+        const olSrvBtn = document.getElementById('ol-server-edit');
+        if (olSrvBtn) olSrvBtn.addEventListener('click', () => this._editarServidorOnline());
         // Escape: VOLVER en el lobby, CANCELAR en la pantalla de búsqueda.
         document.addEventListener('keydown', (e) => {
             if (e.code !== 'Escape') return;
@@ -108,6 +115,43 @@ Object.assign(Game.prototype, {
                 olCode.value = olCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
             });
         }
+    },
+
+    _actualizarCajaServidorLobby() {
+        const box = document.getElementById('ol-server-box');
+        const lbl = document.getElementById('ol-server-label');
+        if (!box || !lbl) return;
+        if (!esHostEstatico() && !esServidorRemoto()) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        const corta = etiquetaServidorCorta(this._urlServidor());
+        lbl.textContent = '🟡 Servidor: ' + corta + ' (conectando…)';
+        despertarServidorOnline(false).then((activo) => {
+            if (lbl) {
+                lbl.textContent = (activo ? '🟢 Servidor: ' : '🟡 Servidor: ') + etiquetaServidorCorta(this._urlServidor());
+            }
+        });
+    },
+
+    _editarServidorOnline() {
+        const actual = this._urlServidor();
+        const entrada = typeof window.prompt === 'function'
+            ? window.prompt(
+                'URL del servidor online (Render Free / Node). Dejá vacío o escribí "default" para usar el predeterminado:',
+                actual
+            )
+            : null;
+        if (entrada === null) return;
+        if (this.socket) {
+            try { this.socket.removeAllListeners(); this.socket.disconnect(); } catch { /* ignore */ }
+            this.socket = null;
+        }
+        const nueva = fijarUrlServidorOnline(entrada);
+        this._actualizarCajaServidorLobby();
+        const sub = document.getElementById('ol-sub');
+        if (sub && nueva) sub.textContent = 'Servidor configurado: ' + etiquetaServidorCorta(nueva);
     },
 
     _ocultarEspera() {
@@ -148,6 +192,7 @@ Object.assign(Game.prototype, {
         const lobby = document.getElementById('online-lobby');
         if (lobby) lobby.hidden = false;
         this._estadoRed('');
+        this._actualizarCajaServidorLobby();
     },
 
     _onlineLobbyVolver() {
@@ -208,6 +253,13 @@ Object.assign(Game.prototype, {
         this._salirDeLinea(false);
     },
 
+    _mensajeSinServidor() {
+        if (esServidorRemoto()) {
+            return 'No respondió ' + etiquetaServidorCorta(this._urlServidor()) + '. Si recién lo activaste en Render, esperá ~30s o tocá CAMBIAR en el lobby.';
+        }
+        return 'No hay servidor. Iniciá node server.js';
+    },
+
     _onlineBuscarPublico() {
         this._codigoPrivado = null;
         this._mostrarEsperaRival({ mensaje: 'Buscando rival… 0:00' });
@@ -219,12 +271,12 @@ Object.assign(Game.prototype, {
         this.buscando = true;
         this._mostrarEsperaRival({ privada: true, codigo: '·····', mensaje: 'Creando sala…' });
         const id = this._busquedaId = (this._busquedaId || 0) + 1;
-        this._cargarSocketIo()
+        this._cargarSocketIo(id)
             .then(() => { if (id === this._busquedaId) this._conectarYAccion('crear'); })
             .catch(() => {
                 if (id !== this._busquedaId) return;
                 this.buscando = false;
-                this._estadoRed('No hay servidor. Iniciá node server.js');
+                this._estadoRed(this._mensajeSinServidor());
             });
     },
 
@@ -241,19 +293,31 @@ Object.assign(Game.prototype, {
         this.buscando = true;
         this._mostrarEsperaRival({ mensaje: 'Uniéndose a ' + codigo + '…' });
         const id = this._busquedaId = (this._busquedaId || 0) + 1;
-        this._cargarSocketIo()
+        this._cargarSocketIo(id)
             .then(() => { if (id === this._busquedaId) this._conectarYAccion('unirse'); })
             .catch(() => {
                 if (id !== this._busquedaId) return;
                 this.buscando = false;
-                this._estadoRed('No hay servidor. Iniciá node server.js');
+                this._estadoRed(this._mensajeSinServidor());
             });
     },
 
-    _cargarSocketIo() {
-        if (window.io) return Promise.resolve();
+    async _cargarSocketIo(busquedaId = this._busquedaId) {
         const base = this._urlServidor().replace(/\/$/, '');
-        return new Promise((resolve, reject) => {
+        if (esServidorRemoto()) {
+            const listo = await esperarServidorDespierto(base, {
+                timeoutMs: 55_000,
+                sigueActivo: () => this.buscando && busquedaId === this._busquedaId,
+                onProgreso: (seg) => {
+                    if (this.buscando && busquedaId === this._busquedaId) {
+                        this._estadoRed('Despertando servidor gratuito… ' + seg + 's (la 1ª vez tarda ~30s)');
+                    }
+                },
+            });
+            if (!listo) throw new Error('servidor_dormido');
+        }
+        if (window.io) return;
+        await new Promise((resolve, reject) => {
             const s = document.createElement('script');
             s.src = base + '/socket.io/socket.io.js';
             s.onload = () => (window.io ? resolve() : reject(new Error('io')));
@@ -321,12 +385,12 @@ Object.assign(Game.prototype, {
         this._onlineAccion = 'buscar';
         this._estadoRed('Buscando rival...');
         const id = this._busquedaId = (this._busquedaId || 0) + 1;
-        this._cargarSocketIo()
+        this._cargarSocketIo(id)
             .then(() => { if (id === this._busquedaId) this._conectarYAccion('buscar'); })
             .catch(() => {
                 if (id !== this._busquedaId) return;
                 this.buscando = false;
-                this._estadoRed('No hay servidor. Iniciá node server.js');
+                this._estadoRed(this._mensajeSinServidor());
             });
     },
 
@@ -338,7 +402,7 @@ Object.assign(Game.prototype, {
         if (!this.buscando) return;
         if (!window.io) {
             this.buscando = false;
-            this._estadoRed('No hay servidor. Iniciá node server.js');
+            this._estadoRed(this._mensajeSinServidor());
             return;
         }
         if (this.socket && this.socket.connected) {
@@ -351,9 +415,10 @@ Object.assign(Game.prototype, {
         }
         this.socket = window.io(this._urlServidor(), {
             transports: ['websocket', 'polling'],
+            timeout: 25000,
             reconnection: true,
-            reconnectionAttempts: 8,
-            reconnectionDelay: 500,
+            reconnectionAttempts: 12,
+            reconnectionDelay: 800,
         });
         this.socket.on('connect', () => {
             this.miId = this.socket.id;

@@ -2,6 +2,15 @@
  * Entry del cliente (esbuild ESM).
  * Un solo módulo reemplaza la cadena de <script> y los ?v= manuales.
  */
+import {
+    inicializarConfigServidor,
+    esHostEstatico,
+    obtenerUrlServidor,
+    despertarServidorOnline,
+} from './servidor.js';
+
+inicializarConfigServidor();
+
 import '../utils_ui.js';
 import { startGame } from '../game.js';
 
@@ -37,12 +46,20 @@ import { instalarActualizaciones } from './actualizacion.js';
 
 // Arranque
 function boot() {
-    const telemetria = crearTelemetria();
-    telemetria.instalarHandlersGlobales();
-    // Latencia cada 15 s, solo con la pestaña visible (no gasta datos en segundo plano)
-    setInterval(() => {
-        if (document.visibilityState === 'visible') telemetria.medirLatencia();
-    }, 15000);
+    const estatico = esHostEstatico();
+    if (!estatico) {
+        const telemetria = crearTelemetria({ baseUrl: obtenerUrlServidor({ paraApi: true }) });
+        telemetria.instalarHandlersGlobales();
+        // Latencia cada 15 s, solo con la pestaña visible (no gasta datos en segundo plano)
+        setInterval(() => {
+            if (document.visibilityState === 'visible') telemetria.medirLatencia();
+        }, 15000);
+    } else {
+        // En GitHub Pages pre-despierta una vez el servidor gratuito de Render al abrir el menú
+        setTimeout(() => {
+            despertarServidorOnline(false);
+        }, 750);
+    }
 
     startGame('gameCanvas');
     // Settings panel si existe el hit
